@@ -8,9 +8,8 @@ OpenAI model for natural-language follow-up questions.
 
 ## Project website
 
-The GitHub Pages project site lives in `docs/index.html`, `docs/site.css`, and
-`docs/site.js`. It explains the problem, the two usage scenarios, the technical
-workflow, and a browser-only example. It does not host the Python backend.
+The GitHub Pages project site lives in `docs/index.html` and displays the
+project problem statement. It does not host the Python backend.
 
 To enable hosting, a repository admin can open **Settings → Pages**, choose
 **Deploy from a branch**, select **main** and **/docs**, then click **Save**.
