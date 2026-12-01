@@ -6,6 +6,20 @@ agent. The existing checker runs first; the agent explains findings and retrieve
 original data evidence. You can use the entire workflow offline, or enable an
 OpenAI model for natural-language follow-up questions.
 
+## Project website
+
+The GitHub Pages project site lives in `docs/index.html`, `docs/site.css`, and
+`docs/site.js`. It explains the problem, the two usage scenarios, the technical
+workflow, and a browser-only example. It does not host the Python backend.
+
+To enable hosting, a repository admin can open **Settings → Pages**, choose
+**Deploy from a branch**, select **main** and **/docs**, then click **Save**.
+The expected address is <https://ucla-cs188-fall26.github.io/blindata/>.
+After Pages is enabled, pushes to `main` update the site automatically.
+
+Preview the project website locally with `python3 -m http.server 8770 --directory docs`,
+then visit <http://127.0.0.1:8770>.
+
 ## 1. Install the prerequisites
 
 You need:

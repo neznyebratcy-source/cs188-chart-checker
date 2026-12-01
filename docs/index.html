@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Blindata pairs chart-description checks with an accessible evidence explorer, helping blind and low-vision researchers and students investigate the data behind a chart.">
+  <meta name="theme-color" content="#102b35">
+  <title>Blindata — Chart claims, backed by evidence</title>
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="header">
+    <a class="brand" href="#" aria-label="Blindata home"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>blindata<span class="brand-period">.</span></a>
+    <nav aria-label="Main navigation"><a href="#problem">The problem</a><a href="#workflow">How it works</a><a href="#demo">Try an example</a><a class="nav-code" href="https://github.com/ucla-cs188-fall26/blindata">View code</a></nav>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="small-line" aria-hidden="true"></span> Accessible data exploration</p>
+        <h1 id="hero-title">Read the chart.<br>Question the<br><em>description.</em></h1>
+        <p class="hero-deck">Explore what a chart actually says, with checks you can investigate and source data you can inspect.</p>
+        <div class="actions"><a class="button primary" href="#demo">Explore an example</a><a class="button secondary" href="#start">Run Blindata</a></div>
+        <p class="hero-note">Built for blind and low-vision researchers and students.</p>
+      </div>
+      <div class="hero-visual">
+        <div class="chart-card">
+          <div class="card-top"><span class="eyebrow">Reference data</span><span class="sample-label">Illustrative example</span></div>
+          <h2>Monthly sales</h2>
+          <div class="chart" role="img" aria-label="Sales: January 100, February 120, March 90, April 150. April has the highest value and March has the lowest.">
+            <div class="axis" aria-hidden="true"><span>150</span><span>100</span><span>50</span><span>0</span></div>
+            <div class="plot" aria-hidden="true"><div class="bar-column"><span class="bar-value">100</span><div class="bar jan"></div><span class="bar-label">Jan</span></div><div class="bar-column"><span class="bar-value">120</span><div class="bar feb"></div><span class="bar-label">Feb</span></div><div class="bar-column"><span class="bar-value">90</span><div class="bar mar"></div><span class="bar-label">Mar</span></div><div class="bar-column"><span class="bar-value">150</span><div class="bar apr"></div><span class="bar-label">Apr</span></div></div>
+          </div>
+          <div class="description"><span class="eyebrow">The description says</span><p>“Sales peak in March.”</p></div>
+          <div class="inline-finding"><span class="finding-icon" aria-hidden="true">!</span><div><strong>That claim conflicts with the data.</strong><p>The maximum is 150 in April.</p></div></div>
+        </div>
+        <p class="visual-caption">A description is a starting point. The evidence lets you go further.</p>
+      </div>
+    </section>
+    <section class="problem section" id="problem" aria-labelledby="problem-title">
+      <div><p class="eyebrow">The problem</p><h2 id="problem-title">Access to a description<br>is only the beginning.</h2></div>
+      <div class="problem-copy"><p>Blind researchers and students who work with data need to explore charts and graphs, but they often don’t have a good way to verify if existing data and graphs are correct or not, so much of their work still depends on sighted help.</p><p class="muted">Blindata helps readers check a description against the supplied chart data and investigate specific claims independently. It does not establish whether the underlying dataset itself is correct.</p></div>
+    </section>
+    <section class="scenarios section" aria-labelledby="scenario-title">
+      <div class="section-heading"><p class="eyebrow">Two connected scenarios</p><h2 id="scenario-title">From a question to a clearer understanding.</h2></div>
+      <div class="scenario-grid">
+        <article><span class="scenario-tag">Check the description</span><h3>“Can I rely on this claim?”</h3><p>A student submits the chart data and accessible description. The checker highlights supported claims that agree, conflict, cannot be verified, or omit a data series.</p><p class="outcome"><strong>Outcome</strong> A specific issue to investigate before relying on the description.</p></article>
+        <article><span class="scenario-tag">Explore the evidence</span><h3>“What does the data show?”</h3><p>A researcher opens a finding or asks a follow-up question. The agent retrieves source values and comparisons, with evidence presented in an accessible table.</p><p class="outcome"><strong>Outcome</strong> An explanation the reader can inspect, plus an optional suggested description.</p></article>
+      </div>
+    </section>
+    <section class="workflow section" id="workflow" aria-labelledby="workflow-title">
+      <div class="section-heading"><p class="eyebrow">How it works</p><h2 id="workflow-title">Rules find the issue.<br>Evidence opens the conversation.</h2></div>
+      <div class="workflow-grid"><article><span class="step-label">Input</span><h3>Data + description</h3><p>Supply the underlying chart table or supported specification and the text you want to check.</p></article><article><span class="step-label">Verification</span><h3>Local constraint checks</h3><p>Python rules check values, trends, maxima, minima, units, and whether each series is mentioned.</p></article><article><span class="step-label">Investigation</span><h3>Read-only evidence tools</h3><p>Explore results with offline commands or an optional LLM that calls tools against the same source data.</p></article></div>
+      <p class="workflow-note">The LLM explains and explores; it does not rewrite the checker’s original verdicts.</p>
+    </section>
+    <section class="demo section" id="demo" aria-labelledby="demo-title">
+      <div class="demo-intro"><p class="eyebrow">Try an example</p><h2 id="demo-title">Same data.<br>Different claims.</h2><p>Choose a description to see how the sample data supports or contradicts it.</p><p class="muted">This browser-only example checks three fixed claims. Run the full Python app to submit your own data and ask follow-up questions.</p><a class="text-link" href="https://github.com/ucla-cs188-fall26/blindata/blob/main/docs/constraints.md">Read the checker’s rules and limits</a></div>
+      <div class="demo-panel">
+        <div class="claim-tabs" role="group" aria-label="Choose a sample claim"><button type="button" data-claim="peak" aria-pressed="true">Peak claim</button><button type="button" data-claim="minimum" aria-pressed="false">Minimum claim</button><button type="button" data-claim="trend" aria-pressed="false">Trend claim</button></div>
+        <div id="demo-result" aria-live="polite" aria-atomic="true"><p class="demo-quote" id="demo-quote">“Sales peak in March.”</p><p class="verdict conflict" id="demo-verdict">Contradicted</p><p class="demo-explanation" id="demo-explanation">March has 90 sales. The highest value is 150 in April.</p></div>
+        <table><caption>Original source evidence · illustrative sample</caption><thead><tr><th scope="col">Month</th><th scope="col">Sales</th></tr></thead><tbody><tr><th scope="row">January</th><td>100</td></tr><tr><th scope="row">February</th><td>120</td></tr><tr><th scope="row">March</th><td>90</td></tr><tr><th scope="row">April</th><td>150</td></tr></tbody></table>
+        <noscript><p>JavaScript is off. The displayed peak-claim example and evidence table remain available; enable JavaScript to switch claims.</p></noscript>
+      </div>
+    </section>
+    <section class="start section" id="start" aria-labelledby="start-title"><div><p class="eyebrow">Get started</p><h2 id="start-title">Bring your data.<br>Start with the evidence.</h2><p>Python 3.9+ and Git. No pip packages or frontend build required. The full checker and offline agent run without an API key.</p><a class="button primary" href="https://github.com/ucla-cs188-fall26/blindata#readme">Full installation guide</a></div><div class="terminal"><div class="terminal-header"><span>Local setup · macOS / Linux</span></div><pre><code>git clone https://github.com/ucla-cs188-fall26/blindata.git
+cd blindata
+export BLINDATA_AGENT_MODE=rules
+python3 agent_web.py</code></pre><p>Then open <code>http://127.0.0.1:8765</code> in your browser. Windows and optional LLM setup are in the README.</p></div></section>
+    <aside class="limits section" aria-labelledby="limits-title"><h2 id="limits-title">A prototype with clear limits.</h2><p>Blindata needs the underlying data; it does not extract values from chart images. Its language rules cover supported expressions, not every possible claim. Model explanations can also be wrong. In LLM mode, questions and selected chart information are sent to OpenAI. The full app runs locally; this project website does not run the Python backend.</p></aside>
+  </main>
+  <footer><a class="brand" href="#">blindata<span class="brand-period">.</span></a><p>Chart claims, backed by evidence.</p><div><a href="https://github.com/ucla-cs188-fall26/blindata">GitHub repository</a><a href="https://github.com/ucla-cs188-fall26/blindata/blob/main/README_AGENT.md">Agent documentation</a></div></footer>
+</body>
+</html>
