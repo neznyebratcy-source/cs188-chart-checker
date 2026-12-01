@@ -6,18 +6,34 @@ agent. The existing checker runs first; the agent explains findings and retrieve
 original data evidence. You can use the entire workflow offline, or enable an
 OpenAI model for natural-language follow-up questions.
 
-## Project website
+## Run the project website
 
-The GitHub Pages project site lives in `docs/index.html` and displays the
-project problem statement. It does not host the Python backend.
+The project website displays the problem statement. Open
+[`docs/index.html`](docs/index.html) directly in a browser, or serve it locally
+with these steps.
 
-To enable hosting, a repository admin can open **Settings → Pages**, choose
+1. Clone the repository and enter its folder. If you already have a copy,
+   open a terminal in that folder.
+
+   ```bash
+   git clone https://github.com/ucla-cs188-fall26/blindata.git
+   cd blindata
+   ```
+
+2. Start the static server. On Windows, use `python` in place of `python3`.
+
+   ```bash
+   python3 -m http.server 8770 --bind 127.0.0.1 --directory docs
+   ```
+
+3. Open [http://127.0.0.1:8770/](http://127.0.0.1:8770/) in your browser.
+   Press **Ctrl+C** in the terminal to stop the server.
+
+For GitHub Pages, a repository admin can open **Settings → Pages**, choose
 **Deploy from a branch**, select **main** and **/docs**, then click **Save**.
-The expected address is <https://ucla-cs188-fall26.github.io/blindata/>.
-After Pages is enabled, pushes to `main` update the site automatically.
+Once published, the site is available at <https://ucla-cs188-fall26.github.io/blindata/>.
 
-Preview the project website locally with `python3 -m http.server 8770 --directory docs`,
-then visit <http://127.0.0.1:8770>.
+To run the interactive checker and agent, see [Start the web app offline](#3-start-the-web-app-offline).
 
 ## 1. Install the prerequisites
 
