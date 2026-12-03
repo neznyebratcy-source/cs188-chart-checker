@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blindata — Interactive Evidence Explorer (web)</title>
+  <style>
+    /* Same styles as ../agent_ui.html, plus the additions marked below. */
+    body {font: 1rem/1.55 system-ui, -apple-system, sans-serif; max-width: 56rem; margin: 2rem auto; padding: 0 1rem; color: #202020; background: #fff}
+    label {display: block; font-weight: 650; margin: 1rem 0 .35rem}
+    input, select, textarea, button {font: inherit}
+    input, select, textarea {box-sizing: border-box; width: 100%; border: 2px solid #777; border-radius: .25rem; padding: .5rem}
+    button {cursor: pointer; background: #1249a6; color: white; border: 2px solid #1249a6; border-radius: .25rem; padding: .45rem .8rem; margin: .35rem .35rem .35rem 0}
+    button.is-last-activated {border-color: #ffbf47; box-shadow: 0 0 0 2px #202020}
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px}
+    fieldset {border: 1px solid #777; margin-top: 1.5rem; padding: 1rem}
+    legend {font-weight: bold}
+    #answer {white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f5f7; padding: 1rem; border-radius: .25rem}
+    table {border-collapse: collapse; width: 100%; margin: 1rem 0}
+    th, td {border: 1px solid #777; padding: .5rem; text-align: left}
+    .note {color: #444}
+    [hidden] {display:none!important}
+    /* Additions for the web version */
+    input[type=file] {border-style: dashed}
+    #explore-title:focus {outline: none}
+    .group-title {font-size: 1rem; margin: 1rem 0 .25rem}
+    .finding-group button {display: block; text-align: left}
+    details {margin: 1rem 0}
+    summary {cursor: pointer; font-weight: 650}
+    .scroll {overflow-x: auto}
+    td.num, th.num {text-align: right; font-variant-numeric: tabular-nums}
+    td.hit {background: #fff3d6; font-weight: 700; box-shadow: inset 0 0 0 2px #202020}
+    .chart {width: 100%; height: 240px; display: block; margin-top: .5rem}
+    .chart text {font: .8rem system-ui, sans-serif; fill: #444}
+    .key {display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .25rem 0 0; padding: 0; list-style: none}
+    .key span {display: inline-block; width: .8rem; height: .8rem; margin-right: .4rem; vertical-align: -1px; border: 1px solid #202020}
+    .sr-only {position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Blindata: Interactive Evidence Explorer</h1>
+    <p>Check an accessible chart description using the existing Blindata constraint checker, then investigate the findings with source data. This web version runs entirely in your browser and uses offline rule-based commands. For LLM follow-up questions, use the Python server version (<code>agent_web.py</code>).</p>
+    <p class="note"><strong>Privacy:</strong> The checker runs in this browser tab. Nothing you enter is sent to a server or an API.</p>
+    <form id="verify-form" novalidate>
+      <fieldset>
+        <legend>1. Provide reference data and a description</legend>
+        <label for="example">Start from an example</label>
+        <select id="example">
+          <option value="readme">Monthly sales (README walkthrough)</option>
+          <option value="wrong">Fruit sales, description with planted errors</option>
+          <option value="correct">Fruit sales, accurate description</option>
+          <option value="vega">Fruit sales as a Vega-Lite spec</option>
+          <option value="blank">Blank: enter my own</option>
+        </select>
+        <label for="format">Data format</label>
+        <select id="format" name="format">
+          <option value="csv">CSV</option>
+          <option value="tsv">TSV</option>
+          <option value="json">JSON</option>
+          <option value="txt">Pasted table text</option>
+        </select>
+        <label for="file">Or open a data file</label>
+        <input id="file" type="file" accept=".csv,.tsv,.txt,.json" aria-describedby="file-note">
+        <p id="file-note" class="note">Opening a file fills in the reference data below and picks its format.</p>
+        <label for="data">Reference chart data</label>
+        <textarea id="data" name="data" rows="6" required>Month,Sales
+Jan,100
+Feb,120
+Mar,90
+Apr,150</textarea>
+        <label for="description">Accessible description</label>
+        <textarea id="description" name="description" rows="3" required>Sales peak in March. Sales rise overall.</textarea>
+        <button type="submit">Run verification</button>
+      </fieldset>
+    </form>
+    <section id="explorer" hidden aria-labelledby="explore-title">
+      <h2 id="explore-title" tabindex="-1">2. Explore verification results</h2>
+      <p id="verdict"></p>
+      <p class="note">A result with no conflicts does not prove the description is correct. The checker covers peaks, minimums, trends, units and missing series.</p>
+      <p class="note">Use the finding buttons or ask a follow-up question. All answers reference the same data used by the checker.</p>
+      <div id="finding-buttons" aria-label="Findings"></div>
+      <details id="notes-box">
+        <summary id="notes-summary">Number notes (presence only, not verification)</summary>
+        <ul id="notes"></ul>
+      </details>
+      <form id="ask-form">
+        <label for="question">Your question</label>
+        <input id="question" name="question" type="text" placeholder="Why 1? Compare Feb and Mar." autocomplete="off" aria-describedby="question-note">
+        <p id="question-note" class="note">Up and Down arrows recall earlier questions.</p>
+        <button type="submit">Ask</button>
+        <button id="summary-button" type="button">Show summary</button>
+        <button id="source-button" type="button">Show evidence</button>
+        <button id="correction-button" type="button">Suggested description</button>
+        <button id="copy-button" type="button">Copy report</button>
+      </form>
+      <p id="agent-mode" class="note" aria-live="polite"></p>
+      <h3>Response</h3>
+      <div id="answer" role="status" aria-live="polite" aria-atomic="true"></div>
+      <section id="evidence-section" hidden aria-labelledby="evidence-title">
+        <h3 id="evidence-title">Source data evidence</h3>
+        <table>
+          <caption>Data points returned by the evidence agent</caption>
+          <thead><tr><th scope="col">Row</th><th scope="col">Category</th><th scope="col">Series</th><th scope="col">Value</th></tr></thead>
+          <tbody id="evidence-rows"></tbody>
+        </table>
+      </section>
+      <section aria-labelledby="data-title">
+        <h3 id="data-title">All source data</h3>
+        <p class="note">Values in the latest evidence are outlined in the table and the chart.</p>
+        <div class="scroll"><table id="data-table"></table></div>
+        <svg id="chart" class="chart" role="img" aria-labelledby="chart-label"></svg>
+        <p id="chart-label" class="note"></p>
+        <ul id="chart-key" class="key" aria-hidden="true"></ul>
+      </section>
+    </section>
+    <p id="error" role="alert"></p>
+  </main>
+  <script>/*CHECKER*/</script>
+  <script>
+  'use strict';
+  {
+  const el = (id) => document.getElementById(id);
+  const error = el('error');
+  const FRUIT = 'month,apples,oranges\nJan,10,8\nFeb,14,9\nMar,18,12\nApr,15,12\nMay,22,10\nJun,27,11';
+  const VEGA = JSON.stringify({ $schema: 'https://vega.github.io/schema/vega-lite/v5.json', description: 'Fruit sales, January to June',
+    data: { values: [['Jan', 10, 8], ['Feb', 14, 9], ['Mar', 18, 12], ['Apr', 15, 12], ['May', 22, 10], ['Jun', 27, 11]]
+      .flatMap(([m, a, o]) => [{ month: m, fruit: 'apples', sold: a }, { month: m, fruit: 'oranges', sold: o }]) },
+    mark: 'bar', encoding: { x: { field: 'month', type: 'ordinal' }, y: { field: 'sold', type: 'quantitative', title: 'units sold' },
+      color: { field: 'fruit', type: 'nominal' } } }, null, 2);
+  const WRONG = 'Bar chart of fruit sales from January to June, in kilograms.\nApples fall steadily from 27 in January to 10 in June.\nApples peak in February at 14. Oranges reach 20 in May.\nSales rose because of the new marketing campaign.';
+  const CORRECT = 'Bar chart of fruit sales from January to June, in units sold.\nApples rise overall from 10 in January to 27 in June, with a dip to 15 in April.\nApples peak in June at 27 and are lowest in January at 10.\nOranges stay between 8 and 12, peaking in March and April at 12.';
+  const EXAMPLES = {
+    readme: ['csv', 'Month,Sales\nJan,100\nFeb,120\nMar,90\nApr,150', 'Sales peak in March. Sales rise overall.'],
+    wrong: ['csv', FRUIT, WRONG], correct: ['csv', FRUIT, CORRECT], vega: ['json', VEGA, WRONG], blank: ['csv', '', ''],
+  };
+  const GROUPS = [['contradicted', 'Conflicts with the data'], ['missing', 'Potentially missing'],
+    ['unverifiable', 'Cannot be assessed from these data'], ['verified', 'Consistent with the data']];
+  const COLORS = ['#1249a6', '#b5530a', '#5b6470', '#202020'];
+  let agent = null, hits = new Set(), past = [], pastIndex = 0;
+
+  function markActivated(button) {
+    if (!button) return;
+    document.querySelectorAll('button.is-last-activated').forEach((previous) => previous.classList.remove('is-last-activated'));
+    button.classList.add('is-last-activated');
+  }
+
+  // Same button wording as ../static/agent_ui.js
+  function findingButtonLabel(finding) {
+    const subjects = { maximum: 'peak claim', minimum: 'minimum claim', trend: 'trend claim', value: 'reported number', unit: 'stated unit', claim: 'claim' };
+    const subject = subjects[finding.kind] || 'claim';
+    const about = finding.series ? ` for ${finding.series}` : '';
+    let action;
+    switch (finding.status) {
+      case 'contradicted': action = `See why the ${subject}${about} conflicts with the data.`; break;
+      case 'verified': action = `See how the ${subject}${about} matches the data.`; break;
+      case 'unverifiable': action = `See why the data cannot verify this ${subject}${about}.`; break;
+      case 'missing': action = finding.series ? `See why ${finding.series} is listed as missing from the description.`
+        : 'See which data series the description leaves out.'; break;
+      default: action = 'Explore this finding and its source evidence.';
+    }
+    return `Claim ${finding.id}: ${action}`;
+  }
+
+  document.addEventListener('click', (event) => markActivated(event.target.closest('button')));
+
+  function showResult(result) {
+    el('answer').textContent = result.answer;
+    const tableBody = el('evidence-rows');
+    tableBody.replaceChildren();
+    for (const row of result.evidence || []) {
+      const tr = document.createElement('tr');
+      for (const value of [row.row_index, row.label, row.series, Blindata.fmt(row.value)]) {
+        const td = document.createElement('td');
+        td.textContent = String(value);
+        tr.appendChild(td);
+      }
+      tableBody.appendChild(tr);
+    }
+    el('evidence-section').hidden = !(result.evidence || []).length;
+    hits = new Set((result.evidence || []).map((r) => r.series + '|' + r.label));
+    renderData();
+  }
+
+  function ask(question) {
+    if (!agent) return;
+    const q = String(question || '').trim();
+    error.textContent = '';
+    showResult(agent.ask(q));
+    if (q && past[past.length - 1] !== q) past.push(q);
+    pastIndex = past.length;
+  }
+
+  function renderFindings() {
+    const b = agent.buckets;
+    const count = (k) => b[k].length;
+    el('verdict').textContent = `Results: ${count('verified')} consistent with the data, ${count('contradicted')} conflicting, ` +
+      `${count('unverifiable')} cannot be assessed, ${count('missing')} potentially missing.`;
+    const parent = el('finding-buttons');
+    parent.replaceChildren();
+    for (const [status, title] of GROUPS) {
+      const items = agent.findings.filter((f) => f.status === status);
+      if (!items.length) continue;
+      const group = document.createElement('div');
+      group.className = 'finding-group';
+      const heading = document.createElement('h3');
+      heading.className = 'group-title';
+      heading.textContent = `${title} (${items.length})`;
+      group.appendChild(heading);
+      for (const finding of items) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = findingButtonLabel(finding);
+        button.addEventListener('click', () => ask(`inspect ${finding.id}`));
+        group.appendChild(button);
+      }
+      parent.appendChild(group);
+    }
+    const notes = b.number_notes;
+    el('notes-box').hidden = !notes.length;
+    el('notes-summary').textContent = `Number notes, ${notes.length} (presence only, not verification)`;
+    el('notes').replaceChildren(...notes.map((text) => { const li = document.createElement('li'); li.textContent = text; return li; }));
+  }
+
+  function renderData() {
+    if (!agent) return;
+    const names = Object.keys(agent.series);
+    const table = el('data-table');
+    table.replaceChildren();
+    const caption = table.createCaption();
+    caption.textContent = 'Source values' + (agent.unit ? ` (${agent.unit})` : '');
+    const headRow = table.createTHead().insertRow();
+    for (const text of ['Category', ...names]) {
+      const th = document.createElement('th');
+      th.scope = 'col'; th.textContent = text;
+      if (text !== 'Category') th.className = 'num';
+      headRow.appendChild(th);
+    }
+    const body = table.createTBody();
+    agent.labels.forEach((label, i) => {
+      const tr = body.insertRow();
+      const th = document.createElement('th');
+      th.scope = 'row'; th.textContent = label; tr.appendChild(th);
+      for (const name of names) {
+        const td = tr.insertCell();
+        td.className = 'num';
+        td.textContent = Blindata.fmt(agent.series[name][i]);
+        if (hits.has(name + '|' + label)) {
+          td.classList.add('hit');
+          const flag = document.createElement('span');
+          flag.className = 'sr-only'; flag.textContent = ', in latest evidence';
+          td.appendChild(flag);
+        }
+      }
+    });
+    el('chart-label').textContent = `Bar chart of ${names.join(' and ')} across ${agent.labels.length} categories. ` +
+      'It shows the same values as the table above.';
+    el('chart-key').replaceChildren(...names.map((name, k) => {
+      const li = document.createElement('li');
+      const swatch = document.createElement('span');
+      swatch.style.background = COLORS[k % COLORS.length];
+      li.append(swatch, name);
+      return li;
+    }));
+    drawChart();
+  }
+
+  const svg = el('chart');
+  function drawChart() {
+    if (!agent || el('explorer').hidden) return;
+    const W = svg.clientWidth, H = svg.clientHeight, names = Object.keys(agent.series), L = agent.labels;
+    const ns = 'http://www.w3.org/2000/svg';
+    const all = names.flatMap((s) => agent.series[s]);
+    const lo = Math.min(0, ...all), hi = Math.max(0, ...all) || 1;
+    const top = 18, bottom = 22, ih = H - top - bottom;
+    const y = (v) => top + ih * (hi - v) / (hi - lo);
+    const gw = W / L.length, bw = Math.max(2, Math.min(26, (gw * 0.75) / names.length));
+    const make = (tag, attrs, text) => {
+      const node = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    svg.replaceChildren(make('line', { x1: 0, x2: W, y1: y(0), y2: y(0), stroke: '#777' }));
+    L.forEach((label, i) => {
+      const cx = gw * (i + 0.5), x0 = cx - (bw * names.length) / 2;
+      names.forEach((name, k) => {
+        const v = agent.series[name][i], yTop = Math.min(y(v), y(0));
+        const hit = hits.has(name + '|' + label), dim = hits.size && !hit;
+        svg.appendChild(make('rect', { x: x0 + k * bw, y: yTop, width: bw - 2, height: Math.max(1, Math.abs(y(v) - y(0))),
+          fill: COLORS[k % COLORS.length], opacity: dim ? 0.3 : 1, stroke: hit ? '#202020' : 'none', 'stroke-width': 3 }));
+        if (hit) svg.appendChild(make('text', { x: x0 + k * bw + (bw - 2) / 2, y: yTop - 5, 'text-anchor': 'middle' }, Blindata.fmt(v)));
+      });
+      if (W >= 480 || L.length <= 6 || i % 2 === 0) svg.appendChild(make('text', { x: cx, y: H - 6, 'text-anchor': 'middle' }, label));
+    });
+  }
+  const resizeWatcher = new ResizeObserver(drawChart);
+  resizeWatcher.observe(svg);
+
+  el('example').addEventListener('change', (event) => {
+    const [format, data, description] = EXAMPLES[event.target.value];
+    el('format').value = format; el('data').value = data; el('description').value = description;
+  });
+
+  el('file').addEventListener('change', async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const ext = file.name.split('.').pop().toLowerCase();
+    el('format').value = { csv: 'csv', tsv: 'tsv', json: 'json' }[ext] || 'txt';
+    el('data').value = await file.text();
+    el('example').value = 'blank';
+  });
+
+  el('verify-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    markActivated(event.submitter || el('verify-form').querySelector('button[type="submit"]'));
+    error.textContent = '';
+    agent = null;
+    if (!el('data').value.trim() || !el('description').value.trim()) {
+      error.textContent = 'Enter both reference chart data and an accessible description.';
+      return;
+    }
+    try {
+      agent = Blindata.EvidenceAgent.fromText(el('data').value, el('format').value, el('description').value);
+    } catch (e) {
+      error.textContent = 'The data could not be read: ' + e.message + '. Check the format and that every value is a number.';
+      return;
+    }
+    el('agent-mode').textContent = 'Offline rule-based mode. Answers use predefined question commands.';
+    el('explorer').hidden = false;
+    past = []; pastIndex = 0;
+    renderFindings();
+    showResult(agent.summary());
+    el('explore-title').focus();
+  });
+
+  el('ask-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    markActivated(event.submitter || el('ask-form').querySelector('button[type="submit"]'));
+    ask(el('question').value);
+  });
+  el('summary-button').addEventListener('click', () => ask('summary'));
+  el('source-button').addEventListener('click', () => ask('show evidence'));
+  el('correction-button').addEventListener('click', () => ask('corrected description'));
+  el('copy-button').addEventListener('click', async () => {
+    if (!agent) return;
+    try {
+      await navigator.clipboard.writeText(Blindata.report('the accessible description', agent.buckets));
+      el('answer').textContent = 'Report copied to the clipboard.';
+    } catch (e) {
+      error.textContent = 'Copying is blocked in this browser. Use Show summary and copy the response instead.';
+    }
+  });
+  el('question').addEventListener('keydown', (event) => {
+    if (!past.length || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    event.preventDefault();
+    pastIndex = event.key === 'ArrowUp' ? Math.max(0, pastIndex - 1) : Math.min(past.length, pastIndex + 1);
+    el('question').value = past[pastIndex] || '';
+  });
+  }
+  </script>
+</body>
+</html>
