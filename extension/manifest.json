@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Blindata Chart Checker",
+  "version": "0.1.0",
+  "description": "Checks a chart's accessible description against the chart's data on the current page.",
+  "permissions": ["sidePanel", "scripting", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "action": { "default_title": "Open Blindata (Alt+Shift+B)" },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+B" },
+      "description": "Open the Blindata side panel"
+    }
+  }
+}
