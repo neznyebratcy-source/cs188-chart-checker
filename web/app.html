@@ -12,9 +12,10 @@
     input, select, textarea {box-sizing: border-box; width: 100%; border: 2px solid #777; border-radius: .25rem; padding: .5rem}
     button {cursor: pointer; background: #1249a6; color: white; border: 2px solid #1249a6; border-radius: .25rem; padding: .45rem .8rem; margin: .35rem .35rem .35rem 0}
     button.is-last-activated {border-color: #ffbf47; box-shadow: 0 0 0 2px #202020}
-    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px}
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px; box-shadow: 0 0 0 2px #202020}
     fieldset {border: 1px solid #777; margin-top: 1.5rem; padding: 1rem}
     legend {font-weight: bold}
+    legend h2 {font-size: inherit; margin: 0}
     #answer {white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f5f7; padding: 1rem; border-radius: .25rem}
     table {border-collapse: collapse; width: 100%; margin: 1rem 0}
     th, td {border: 1px solid #777; padding: .5rem; text-align: left}
@@ -24,7 +25,8 @@
     input[type=file] {border-style: dashed}
     #explore-title:focus {outline: none}
     .group-title {font-size: 1rem; margin: 1rem 0 .25rem}
-    .finding-group button {display: block; text-align: left}
+    .finding-group button {display: block; text-align: left; margin-bottom: .1rem}
+    .finding-text {margin: 0 0 .6rem; color: #444}
     details {margin: 1rem 0}
     summary {cursor: pointer; font-weight: 650}
     .scroll {overflow-x: auto}
@@ -44,7 +46,7 @@
     <p class="note"><strong>Privacy:</strong> The checker runs in this browser tab. Nothing you enter is sent to a server or an API.</p>
     <form id="verify-form" novalidate>
       <fieldset>
-        <legend>1. Provide reference data and a description</legend>
+        <legend><h2>1. Provide reference data and a description</h2></legend>
         <label for="example">Start from an example</label>
         <select id="example">
           <option value="readme">Monthly sales (README walkthrough)</option>
@@ -53,6 +55,7 @@
           <option value="vega">Fruit sales as a Vega-Lite spec</option>
           <option value="blank">Blank: enter my own</option>
         </select>
+        <p id="example-status" class="note" role="status"></p>
         <label for="format">Data format</label>
         <select id="format" name="format">
           <option value="csv">CSV</option>
@@ -79,20 +82,20 @@ Apr,150</textarea>
       <p id="verdict"></p>
       <p class="note">A result with no conflicts does not prove the description is correct. The checker covers peaks, minimums, trends, units and missing series.</p>
       <p class="note">Use the finding buttons or ask a follow-up question. All answers reference the same data used by the checker.</p>
-      <div id="finding-buttons" aria-label="Findings"></div>
+      <div id="finding-buttons" role="group" aria-label="Findings"></div>
       <details id="notes-box">
         <summary id="notes-summary">Number notes (presence only, not verification)</summary>
         <ul id="notes"></ul>
       </details>
       <form id="ask-form">
         <label for="question">Your question</label>
-        <input id="question" name="question" type="text" placeholder="Why 1? Compare Feb and Mar." autocomplete="off" aria-describedby="question-note">
-        <p id="question-note" class="note">Up and Down arrows recall earlier questions.</p>
+        <input id="question" name="question" type="text" placeholder="Why 1? Compare Feb and Mar." autocomplete="off">
         <button type="submit">Ask</button>
         <button id="summary-button" type="button">Show summary</button>
         <button id="source-button" type="button">Show evidence</button>
         <button id="correction-button" type="button">Suggested description</button>
         <button id="copy-button" type="button">Copy report</button>
+        <p id="copy-status" class="note" role="status"></p>
       </form>
       <p id="agent-mode" class="note" aria-live="polite"></p>
       <h3>Response</h3>
@@ -137,7 +140,7 @@ Apr,150</textarea>
   const GROUPS = [['contradicted', 'Conflicts with the data'], ['missing', 'Potentially missing'],
     ['unverifiable', 'Cannot be assessed from these data'], ['verified', 'Consistent with the data']];
   const COLORS = ['#1249a6', '#b5530a', '#5b6470', '#202020'];
-  let agent = null, hits = new Set(), past = [], pastIndex = 0;
+  let agent = null, hits = new Set();
 
   function markActivated(button) {
     if (!button) return;
@@ -159,7 +162,7 @@ Apr,150</textarea>
         : 'See which data series the description leaves out.'; break;
       default: action = 'Explore this finding and its source evidence.';
     }
-    return `Claim ${finding.id}: ${action}`;
+    return `Finding ${finding.id}: ${action}`;
   }
 
   document.addEventListener('click', (event) => markActivated(event.target.closest('button')));
@@ -187,8 +190,6 @@ Apr,150</textarea>
     const q = String(question || '').trim();
     error.textContent = '';
     showResult(agent.ask(q));
-    if (q && past[past.length - 1] !== q) past.push(q);
-    pastIndex = past.length;
   }
 
   function renderFindings() {
@@ -211,8 +212,13 @@ Apr,150</textarea>
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = findingButtonLabel(finding);
+        const text = document.createElement('p');
+        text.className = 'finding-text';
+        text.id = `finding-text-${finding.id}`;
+        text.textContent = finding.message;
+        button.setAttribute('aria-describedby', text.id);
         button.addEventListener('click', () => ask(`inspect ${finding.id}`));
-        group.appendChild(button);
+        group.append(button, text);
       }
       parent.appendChild(group);
     }
@@ -300,6 +306,7 @@ Apr,150</textarea>
   el('example').addEventListener('change', (event) => {
     const [format, data, description] = EXAMPLES[event.target.value];
     el('format').value = format; el('data').value = data; el('description').value = description;
+    el('example-status').textContent = event.target.value === 'blank' ? 'Fields cleared.' : 'Example loaded. Press Run verification to check it.';
   });
 
   el('file').addEventListener('change', async (event) => {
@@ -309,6 +316,7 @@ Apr,150</textarea>
     el('format').value = { csv: 'csv', tsv: 'tsv', json: 'json' }[ext] || 'txt';
     el('data').value = await file.text();
     el('example').value = 'blank';
+    el('example-status').textContent = `Loaded ${file.name}.`;
   });
 
   el('verify-form').addEventListener('submit', (event) => {
@@ -316,6 +324,7 @@ Apr,150</textarea>
     markActivated(event.submitter || el('verify-form').querySelector('button[type="submit"]'));
     error.textContent = '';
     agent = null;
+    el('explorer').hidden = true;
     if (!el('data').value.trim() || !el('description').value.trim()) {
       error.textContent = 'Enter both reference chart data and an accessible description.';
       return;
@@ -328,7 +337,6 @@ Apr,150</textarea>
     }
     el('agent-mode').textContent = 'Offline rule-based mode. Answers use predefined question commands.';
     el('explorer').hidden = false;
-    past = []; pastIndex = 0;
     renderFindings();
     showResult(agent.summary());
     el('explore-title').focus();
@@ -346,16 +354,10 @@ Apr,150</textarea>
     if (!agent) return;
     try {
       await navigator.clipboard.writeText(Blindata.report('the accessible description', agent.buckets));
-      el('answer').textContent = 'Report copied to the clipboard.';
+      el('copy-status').textContent = 'Report copied to the clipboard.';
     } catch (e) {
-      error.textContent = 'Copying is blocked in this browser. Use Show summary and copy the response instead.';
+      el('copy-status').textContent = 'Copying is blocked in this browser. Use Show summary and copy the response instead.';
     }
-  });
-  el('question').addEventListener('keydown', (event) => {
-    if (!past.length || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
-    event.preventDefault();
-    pastIndex = event.key === 'ArrowUp' ? Math.max(0, pastIndex - 1) : Math.min(past.length, pastIndex + 1);
-    el('question').value = past[pastIndex] || '';
   });
   }
   </script>
