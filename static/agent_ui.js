@@ -3,6 +3,12 @@ let sessionId = null;
 let verificationReport = '';
 const el = (id) => document.getElementById(id);
 const error = el('error');
+const findingGroups = [
+  ['contradicted', 'Conflicts with the data'],
+  ['missing', 'Potentially missing'],
+  ['unverifiable', 'Cannot be assessed from these data'],
+  ['verified', 'Consistent with the data'],
+];
 
 function markActivated(button) {
   if (!button) return;
@@ -87,6 +93,30 @@ function showResult(result) {
   el('evidence-section').hidden = !(result.evidence || []).length;
 }
 
+function renderFindings(findings) {
+  const parent = el('finding-buttons');
+  parent.replaceChildren();
+  for (const [status, title] of findingGroups) {
+    const items = findings.filter((finding) => finding.status === status);
+    if (!items.length) continue;
+
+    const group = document.createElement('div');
+    group.className = 'finding-group';
+    const heading = document.createElement('h4');
+    heading.className = 'group-title';
+    heading.textContent = `${title} (${items.length})`;
+    group.appendChild(heading);
+    for (const finding of items) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = findingButtonLabel(finding);
+      button.addEventListener('click', () => ask(`inspect ${finding.id}`));
+      group.appendChild(button);
+    }
+    parent.appendChild(group);
+  }
+}
+
 async function ask(question) {
   if (!sessionId) return;
   try {
@@ -124,15 +154,7 @@ el('verify-form').addEventListener('submit', async (event) => {
       : 'Offline rule-based mode enabled. Set OPENAI_API_KEY to enable LLM tool calling.';
     el('explorer').hidden = false;
     showResult(payload.result);
-    const parent = el('finding-buttons');
-    parent.replaceChildren();
-    for (const finding of payload.findings) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = findingButtonLabel(finding);
-      button.addEventListener('click', () => ask(`inspect ${finding.id}`));
-      parent.appendChild(button);
-    }
+    renderFindings(payload.findings);
     el('explore-title').setAttribute('tabindex', '-1');
     el('explore-title').focus();
   } catch (e) {
