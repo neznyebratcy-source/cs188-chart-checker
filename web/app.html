@@ -82,11 +82,13 @@ Apr,150</textarea>
       <p id="verdict"></p>
       <p class="note">A result with no conflicts does not prove the description is correct. The checker covers peaks, minimums, trends, units and missing series.</p>
       <p class="note">Use the finding buttons or ask a follow-up question. All answers reference the same data used by the checker.</p>
-      <div id="finding-buttons" role="group" aria-label="Findings"></div>
+      <h3 id="findings-title">Findings</h3>
+      <div id="finding-buttons" role="group" aria-labelledby="findings-title"></div>
       <details id="notes-box">
         <summary id="notes-summary">Number notes (presence only, not verification)</summary>
         <ul id="notes"></ul>
       </details>
+      <h3>Ask a question</h3>
       <form id="ask-form">
         <label for="question">Your question</label>
         <input id="question" name="question" type="text" placeholder="Why 1? Compare Feb and Mar." autocomplete="off">
@@ -204,7 +206,7 @@ Apr,150</textarea>
       if (!items.length) continue;
       const group = document.createElement('div');
       group.className = 'finding-group';
-      const heading = document.createElement('h3');
+      const heading = document.createElement('h4');
       heading.className = 'group-title';
       heading.textContent = `${title} (${items.length})`;
       group.appendChild(heading);

@@ -146,7 +146,7 @@
       if (!items.length) continue;
       const group = document.createElement('div');
       group.className = 'finding-group';
-      const heading = document.createElement('h3');
+      const heading = document.createElement('h4');
       heading.className = 'group-title';
       heading.textContent = `${title} (${items.length})`;
       group.appendChild(heading);
