@@ -1,5 +1,6 @@
 'use strict';
 let sessionId = null;
+let verificationReport = '';
 const el = (id) => document.getElementById(id);
 const error = el('error');
 
@@ -60,6 +61,16 @@ async function post(path, payload) {
   return data;
 }
 
+async function copyText(text, statusId, label) {
+  const status = el(statusId);
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = `${label} copied to the clipboard.`;
+  } catch {
+    status.textContent = `Unable to copy the ${label.toLowerCase()}. Check browser clipboard permissions.`;
+  }
+}
+
 function showResult(result) {
   el('answer').textContent = result.answer;
   const tableBody = el('evidence-rows');
@@ -98,6 +109,8 @@ el('verify-form').addEventListener('submit', async (event) => {
   markActivated(event.submitter || el('verify-form').querySelector('button[type="submit"]'));
   error.textContent = '';
   sessionId = null;
+  verificationReport = '';
+  el('explorer').hidden = true;
   try {
     const payload = await post('/api/start', {
       format: el('format').value,
@@ -105,6 +118,7 @@ el('verify-form').addEventListener('submit', async (event) => {
       description: el('description').value,
     });
     sessionId = payload.session_id;
+    verificationReport = payload.report;
     el('agent-mode').textContent = payload.agent_mode === 'llm'
       ? 'LLM mode enabled for follow-up questions.'
       : 'Offline rule-based mode enabled. Set OPENAI_API_KEY to enable LLM tool calling.';
@@ -134,3 +148,5 @@ el('ask-form').addEventListener('submit', (event) => {
 el('summary-button').addEventListener('click', () => ask('summary'));
 el('source-button').addEventListener('click', () => ask('show evidence'));
 el('correction-button').addEventListener('click', () => ask('corrected description'));
+el('copy-response-button').addEventListener('click', () => copyText(el('answer').textContent, 'copy-response-status', 'Response'));
+el('copy-report-button').addEventListener('click', () => copyText(verificationReport, 'copy-report-status', 'Report'));

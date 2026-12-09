@@ -10,6 +10,9 @@
     input, select, textarea, button {font: inherit}
     input, select, textarea {box-sizing: border-box; width: 100%; border: 2px solid #777; border-radius: .25rem; padding: .5rem}
     button {cursor: pointer; background: #1249a6; color: white; border: 2px solid #1249a6; border-radius: .25rem; padding: .45rem .8rem; margin: .35rem .35rem .35rem 0}
+    form button, #finding-buttons button {display: block}
+    form button, #finding-buttons button {display: block}
+    .copy-action {background: transparent; color: #1249a6; border: 0; padding: .25rem 0; text-decoration: underline; text-underline-offset: .15em}
     button.is-last-activated {border-color: #ffbf47; box-shadow: 0 0 0 2px #202020}
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px}
     fieldset {border: 1px solid #777; margin-top: 1.5rem; padding: 1rem}
@@ -54,6 +57,8 @@ Apr,150</textarea>
       <p class="note">Use the finding buttons or ask a follow-up question. All answers reference the same data used by the checker.</p>
       <h3 id="findings-title">Findings</h3>
       <div id="finding-buttons" role="group" aria-labelledby="findings-title"></div>
+      <button id="copy-report-button" class="copy-action" type="button">Copy verification report</button>
+      <p id="copy-report-status" class="note" role="status" aria-live="polite"></p>
       <h3>Ask a question</h3>
       <form id="ask-form">
         <label for="question">Your question</label>
@@ -66,6 +71,8 @@ Apr,150</textarea>
       <p id="agent-mode" class="note" aria-live="polite"></p>
       <h3>Response</h3>
       <div id="answer" role="status" aria-live="polite" aria-atomic="true"></div>
+      <button id="copy-response-button" class="copy-action" type="button">Copy response</button>
+      <p id="copy-response-status" class="note" role="status" aria-live="polite"></p>
       <section id="evidence-section" hidden aria-labelledby="evidence-title">
         <h3 id="evidence-title">Source data evidence</h3>
         <table>

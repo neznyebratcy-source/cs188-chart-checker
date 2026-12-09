@@ -14,6 +14,7 @@ import os
 import secrets
 import tempfile
 
+from checker import report as build_report
 from interactive_agent import EvidenceAgent
 
 UI = Path(__file__).with_name("agent_ui.html")
@@ -80,6 +81,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"session_id": session_id,
                                  "result": agent.summary(),
                                  "findings": [asdict(f) for f in agent.findings],
+                                 "report": build_report("the accessible description", agent.buckets),
                                  "agent_mode": ("llm" if os.environ.get("BLINDATA_AGENT_MODE", "auto") != "rules"
                                                 and bool(os.environ.get("OPENAI_API_KEY")) else "rules")})
                 return

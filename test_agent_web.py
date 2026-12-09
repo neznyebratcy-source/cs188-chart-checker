@@ -75,6 +75,7 @@ class WebIntegrationTests(unittest.TestCase):
                 self.assertEqual(result["agent_mode"], "rules")
                 self.assertIn("conflicts with data, 3", result["result"]["answer"])
                 self.assertIn("Number presence notes (not claim verification)", result["result"]["answer"])
+                self.assertIn("Report for the accessible description.", result["report"])
                 self.assertEqual(len(result["findings"]), 4)
 
     def test_follow_up_returns_original_evidence(self):

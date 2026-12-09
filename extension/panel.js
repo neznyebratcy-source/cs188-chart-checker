@@ -134,6 +134,16 @@
     showResult(agent.ask(String(question || '').trim()));
   }
 
+  async function copyText(text, statusId, label) {
+    const status = el(statusId);
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = `${label} copied to the clipboard.`;
+    } catch {
+      status.textContent = `Unable to copy the ${label.toLowerCase()}. Check browser clipboard permissions.`;
+    }
+  }
+
   function renderFindings() {
     const b = agent.buckets;
     const count = (k) => b[k].length;
@@ -207,4 +217,8 @@
   el('summary-button').addEventListener('click', () => ask('summary'));
   el('source-button').addEventListener('click', () => ask('show evidence'));
   el('correction-button').addEventListener('click', () => ask('corrected description'));
+  el('copy-response-button').addEventListener('click', () => copyText(el('answer').textContent, 'copy-response-status', 'Response'));
+  el('copy-report-button').addEventListener('click', () => {
+    copyText(Blindata.report('the accessible description', agent.buckets), 'copy-report-status', 'Report');
+  });
 }
