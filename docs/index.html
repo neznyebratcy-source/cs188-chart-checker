@@ -3,26 +3,259 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Blindata project problem statement.">
-  <title>Blindata — Problem statement</title>
+  <meta name="description" content="Blindata lets blind and low-vision readers check a chart's description against the chart's data, without sighted help.">
+  <title>Blindata — CS 188 final project</title>
   <style>
-    body { margin: 0; background: #fff; color: #17212b; font-family: system-ui, -apple-system, sans-serif; }
-    main { max-width: 760px; margin: 0 auto; padding: 80px 24px; }
-    h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 24px; }
-    p { font-size: 1.2rem; line-height: 1.75; margin: 0; }
-    h2 { font-size: 1.4rem; margin: 40px 0 12px; }
-    a { color: #1249a6; }
-    a:focus-visible { outline: 4px solid #f39c12; outline-offset: 2px; }
-    @media (max-width: 600px) { main { padding-top: 48px; } }
+    :root {--ink: #17212b; --muted: #4a5561; --accent: #1249a6; --soft: #eaf1ff; --line: #d5dbe3; --bad: #a3260d; --good: #1d6b37}
+    * {box-sizing: border-box}
+    body {margin: 0; background: #fff; color: var(--ink); font: 1.06rem/1.7 system-ui, -apple-system, "Segoe UI", sans-serif}
+    a {color: var(--accent)}
+    a:focus-visible, iframe:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px}
+    .skip {position: absolute; left: -999px; top: 0; background: #fff; padding: .5rem 1rem}
+    .skip:focus {left: 1rem; top: 1rem; z-index: 10}
+    header.hero {background: var(--soft); border-bottom: 1px solid var(--line)}
+    .wrap {max-width: 60rem; margin: 0 auto; padding: 0 1.25rem}
+    .hero .wrap {display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1.75rem; align-items: center; padding-top: 2.5rem; padding-bottom: 2.5rem}
+    .hero img {width: 9rem; height: auto}
+    h1 {font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.1; margin: 0 0 .5rem}
+    .lede {font-size: 1.2rem; margin: 0 0 1rem; max-width: 44rem}
+    .cta {display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 0; padding: 0; list-style: none; font-weight: 650}
+    nav.toc {border-bottom: 1px solid var(--line)}
+    nav.toc ul {display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 0; padding: .75rem 0; list-style: none; font-size: .95rem}
+    main section {padding: 2.25rem 0 1rem; border-bottom: 1px solid var(--line)}
+    main section:last-of-type {border-bottom: 0}
+    h2 {font-size: 1.6rem; line-height: 1.2; margin: 0 0 1rem}
+    h3 {font-size: 1.2rem; margin: 1.75rem 0 .5rem}
+    p, li {max-width: 46rem}
+    .statement {font-size: 1.3rem; line-height: 1.6; border-left: 6px solid var(--accent); padding-left: 1rem; margin: 0}
+    blockquote {margin: 1rem 0; padding: .25rem 0 .25rem 1rem; border-left: 4px solid var(--line); max-width: 46rem}
+    blockquote p {margin: 0; font-size: 1.1rem}
+    blockquote footer {color: var(--muted); font-size: .95rem; margin-top: .25rem}
+    .grid3 {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1rem}
+    .grid2 {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1rem}
+    .card {border: 1px solid var(--line); border-radius: .5rem; padding: 1rem}
+    .card h3 {margin-top: 0}
+    .card.chosen {border: 3px solid var(--good)}
+    .badge {display: inline-block; font-size: .8rem; font-weight: 700; color: var(--good); border: 1px solid currentColor; border-radius: .25rem; padding: 0 .4rem; margin-left: .35rem; vertical-align: .15em}
+    figure {margin: 0}
+    figure img {width: 100%; height: auto; border: 1px solid var(--line); border-radius: .25rem; display: block}
+    figcaption {color: var(--muted); font-size: .92rem; margin-top: .4rem}
+    .todo {border: 2px dashed var(--line); border-radius: .5rem; padding: 1.5rem 1rem; color: var(--muted); text-align: center}
+    .video {position: relative; aspect-ratio: 16 / 9; max-width: 48rem; margin-top: 1rem}
+    .video iframe {position: absolute; inset: 0; width: 100%; height: 100%; border: 1px solid var(--line); border-radius: .5rem}
+    table {border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .98rem}
+    caption {text-align: left; font-weight: 700; padding-bottom: .4rem}
+    th, td {border: 1px solid var(--line); padding: .55rem .7rem; text-align: left; vertical-align: top}
+    thead th {background: var(--soft)}
+    .partial {color: var(--bad); font-weight: 650}
+    footer.site {color: var(--muted); font-size: .95rem; padding: 2rem 0 3rem}
+    @media (max-width: 760px) {
+      .hero .wrap {grid-template-columns: 1fr} .hero img {width: 6.5rem}
+      .grid3, .grid2 {grid-template-columns: 1fr}
+      .stack thead {position: absolute; left: -999px}
+      .stack tr {display: block; border: 1px solid var(--line); margin-bottom: .75rem}
+      .stack td, .stack th {display: block; border: 0}
+      .stack td::before {content: attr(data-l); display: block; font-weight: 700; font-size: .85rem; color: var(--muted)}
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Problem statement</h1>
-    <p>Blind researchers and students who work with data need to explore charts and graphs, but they often don’t have a good way to verify if existing data and graphs are correct or not, so much of their work still depends on sighted help.</p>
-    <h2>Try it</h2>
-    <p><a href="app/">Open the Blindata chart description checker</a>. It runs in your browser and needs no account.</p>
-    <p><a href="try-extension/">Try the Blindata browser extension</a> on a sample page, without installing it.</p>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="hero">
+    <div class="wrap">
+      <img src="images/logo.png" alt="Blindata logo: a bar chart whose last bar is a question mark, above the words blind data.">
+      <div>
+        <h1>Blindata</h1>
+        <p class="lede">Check whether a chart's description matches the chart's data, without asking a sighted person. Built for blind and low-vision students and researchers.</p>
+        <ul class="cta">
+          <li><a href="app/">Try the checker</a></li>
+          <li><a href="try-extension/">Try the browser extension</a></li>
+          <li><a href="https://github.com/ucla-cs188-fall26/blindata">Code on GitHub</a></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Sections">
+    <div class="wrap">
+      <ul>
+        <li><a href="#problem">Problem</a></li>
+        <li><a href="#demo">Demo video</a></li>
+        <li><a href="#research">User research</a></li>
+        <li><a href="#sketches">Sketches and storyboards</a></li>
+        <li><a href="#prototypes">Parallel prototypes</a></li>
+        <li><a href="#goals">Design goals</a></li>
+        <li><a href="#usability">Usability findings</a></li>
+        <li><a href="#team">Team</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main" class="wrap">
+    <section id="problem" aria-labelledby="problem-title">
+      <h2 id="problem-title">Problem statement</h2>
+      <p class="statement">Blind researchers and students who work with data need to explore charts and graphs, but they often don't have a good way to verify if existing data and graphs are correct or not, so much of their work still depends on sighted help.</p>
+      <h3>What Blindata does</h3>
+      <ul>
+        <li>Takes a chart's data (CSV, a spreadsheet table, JSON, a Vega-Lite spec, or a chart image or PDF page) and its text description.</li>
+        <li>Checks every statement it can against the numbers with fixed rules, and reports mistakes with the correct values, statements it cannot check, and things the description leaves out.</li>
+        <li>Lets the reader explore the data: pick a question, compare two months, or ask the AI in their own words.</li>
+      </ul>
+    </section>
+
+    <section id="demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Demo video</h2>
+      <p>Our two core scenarios: checking whether a description matches the chart, then investigating a finding and asking questions about the data.</p>
+      <div class="video">
+        <iframe src="https://drive.google.com/file/d/1kT25W2ZGnJg3gLbCmh5suHD2IQMNyx90/preview" title="Blindata demo video: the two core usage scenarios" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>
+      </div>
+      <p><a href="https://drive.google.com/file/d/1kT25W2ZGnJg3gLbCmh5suHD2IQMNyx90/view">Open the demo video on Google Drive</a> if the player does not load.</p>
+    </section>
+
+    <section id="research" aria-labelledby="research-title">
+      <h2 id="research-title">User research</h2>
+      <h3>Who we talked to and how</h3>
+      <ul>
+        <li><strong>Jonathan Godfrey</strong>, the first blind lecturer of statistics: an interview about how blind statisticians work with charts and data.</li>
+        <li><strong>Avery</strong>, a blind participant: a cognitive walkthrough of our website with a screen reader over Zoom.</li>
+        <li><strong>Brandon</strong>, a blind participant who uses NVDA: two cognitive walkthroughs over Zoom, sharing his screen and his screen reader's audio while thinking aloud.</li>
+      </ul>
+      <p>Recruiting was hard: we contacted many blind and low-vision organizations and individuals, and the university could not connect us with students. The few people we reached stayed engaged with us through the whole project.</p>
+
+      <h3>What they told us</h3>
+      <blockquote>
+        <p>"Headings are just the bread and butter of web navigation."</p>
+        <footer>Brandon, cognitive walkthrough</footer>
+      </blockquote>
+      <blockquote>
+        <p>"Most of the time, I wouldn't be able to extract the data anyways from the PDFs, so I would literally just be starting asking questions about, like, what the heck is the data even saying?"</p>
+        <footer>Brandon, on what he would ask an AI</footer>
+      </blockquote>
+      <blockquote>
+        <p>"If I'm only allowed to ask a preset amount of questions, like, the preloaded questions, then I don't think this edit field is needed."</p>
+        <footer>Brandon, on our first question box</footer>
+      </blockquote>
+      <blockquote>
+        <p>"It was a lot of mumbo jumbo on my end … I need this to be way… trim down."</p>
+        <footer>Brandon, on our first results summary</footer>
+      </blockquote>
+      <blockquote>
+        <p>"Accessibility is different for everyone, so, like, what might be great for me isn't gonna be great for everyone."</p>
+        <footer>Brandon</footer>
+      </blockquote>
+      <!-- TODO: add quotes from Jonathan Godfrey and Avery (from the interview notes). -->
+
+      <h3>What we learned</h3>
+      <ul>
+        <li>Screen-reader users move through a page by headings, so every part of the page needs a short heading, and buttons that only reveal text get in the way.</li>
+        <li>Real charts rarely come with their data: they arrive as images inside PDFs and web pages.</li>
+        <li>Plain language matters more than completeness: counts like "0 consistent, 3 conflicting" were hard to interpret.</li>
+        <li>People need to tell apart the original data, the checker's verdict, and anything written by AI.</li>
+      </ul>
+    </section>
+
+    <section id="sketches" aria-labelledby="sketches-title">
+      <h2 id="sketches-title">Sketches and storyboards</h2>
+      <!-- TODO: replace with photos of sketches, storyboards and the paper prototype (IMG 1 to 7), saved in docs/images/. -->
+      <div class="grid3">
+        <div class="todo">Sketches: photos coming</div>
+        <div class="todo">Storyboard: photos coming</div>
+        <div class="todo">Paper prototype: photos coming</div>
+      </div>
+    </section>
+
+    <section id="prototypes" aria-labelledby="prototypes-title">
+      <h2 id="prototypes-title">Parallel prototypes</h2>
+      <p>Our blind participant asked us to make it easier to tell apart the original data, the rule-based checker's result, and the AI's explanations. We prototyped three ways to present verification results:</p>
+      <div class="grid3">
+        <div class="card chosen">
+          <h3>i. Everything open under headings <span class="badge">Chosen</span></h3>
+          <figure>
+            <img src="images/proto-i-open.jpg" alt="Results section with a one-sentence verdict, a Copy all results button, and findings under headings, each with a Correct, from the data line.">
+            <figcaption>Verdict, then every finding with its correct value, then the data. Nothing to open.</figcaption>
+          </figure>
+          <p>Tests whether clear headings are enough to tell data, verdict and AI apart when everything is shown together.</p>
+        </div>
+        <div class="card">
+          <h3>ii. Verdict first, buttons for details</h3>
+          <figure>
+            <img src="images/proto-ii-buttons.jpg" alt="Earlier results section where each finding is a button, followed by a row of buttons: Ask, Show summary, Show evidence, Suggested description, Copy report.">
+            <figcaption>Each finding is a button; evidence and explanations open in a response area.</figcaption>
+          </figure>
+          <p>Challenges the assumption that readers want every detail at once.</p>
+        </div>
+        <div class="card">
+          <h3>iii. Data first, then verdict, then AI</h3>
+          <!-- TODO: add a picture of version iii. -->
+          <div class="todo">Picture coming</div>
+          <p>Challenges the assumption that the checker should lead, so readers form their own judgment from the data first.</p>
+        </div>
+      </div>
+      <h3>What we chose and why</h3>
+      <p>We built version i. In version ii, Avery scanned past the findings because they looked like buttons and sat apart from their explanations, and Brandon said that once the explanation is on the page, "you probably don't need these buttons". Comparing the versions showed us that every extra button is one more stop for a screen reader, while headings let people jump straight to what they need. Building only one version would not have shown us that the buttons, not the content, were the barrier.</p>
+      <p>In the final version, the only buttons are actions (Check description, Ask, Compare, copy), each on its own line. Every part that uses AI is labeled "uses AI", and the tutorial at the top lists where AI is and is not used.</p>
+    </section>
+
+    <section id="goals" aria-labelledby="goals-title">
+      <h2 id="goals-title">Design goals</h2>
+      <table class="stack">
+        <caption>Our design goals and how the final system reflects them</caption>
+        <thead><tr><th scope="col">Goal</th><th scope="col">How Blindata reflects it</th><th scope="col">Where it falls short</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" data-l="Goal">Verify a description without sighted help</th>
+            <td data-l="How Blindata reflects it">A rule-based checker compares each statement with the numbers and gives the correct value for every mistake, with no AI involved.</td>
+            <td data-l="Where it falls short">It covers peaks, lowest points, trends, units, numbers and missing series. A number is only checked for whether it appears in the data, not whether it belongs to the right month.</td></tr>
+          <tr><th scope="row" data-l="Goal">Keep data, verdict and AI clearly apart</th>
+            <td data-l="How Blindata reflects it">Separate sections for results, the accurate description and source data; every AI feature is labeled and AI answers never change the checker's verdict.</td>
+            <td data-l="Where it falls short">AI answers can still be wrong, and readers have to check them against the data table themselves.</td></tr>
+          <tr><th scope="row" data-l="Goal">Easy to navigate with a screen reader</th>
+            <td data-l="How Blindata reflects it">A tutorial at the top, short headings at four levels, a spoken verdict when the check finishes, and answers placed right under each question.</td>
+            <td data-l="Where it falls short">Tested with two screen-reader users so far; one had trouble pressing the main button in NVDA's browse mode, which we have not reproduced.</td></tr>
+          <tr><th scope="row" data-l="Goal">Work with charts the way people find them</th>
+            <td data-l="How Blindata reflects it">Accepts tables, spreadsheets, JSON and Vega-Lite; the AI reads values from a chart image or a PDF page; the extension finds charts on a web page.</td>
+            <td data-l="Where it falls short"><span class="partial">Partly.</span> Values read from images are estimates, the extension is Chrome-only and has no AI, and it cannot yet read charts inside PDFs open in the browser.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="usability" aria-labelledby="usability-title">
+      <h2 id="usability-title">Usability test findings</h2>
+      <p>We ran cognitive walkthroughs with Avery and Brandon, who used our website with their screen readers while thinking aloud.</p>
+      <table class="stack">
+        <caption>Where participants hesitated or got stuck, and what we changed</caption>
+        <thead><tr><th scope="col">Finding</th><th scope="col">Who</th><th scope="col">What we changed</th></tr></thead>
+        <tbody>
+          <tr><td data-l="Finding">Hard to get oriented: he had to read the page line by line to find the first action.</td><td data-l="Who">Avery</td><td data-l="What we changed">A "How to use this page" tutorial at the top with a map of every section.</td></tr>
+          <tr><td data-l="Finding">The heading "All source data" was vague.</td><td data-l="Who">Avery</td><td data-l="What we changed">Renamed to "Source data", with "Data table" and "Bar chart" subheadings.</td></tr>
+          <tr><td data-l="Finding">Could not find the correct result: findings looked like buttons and sat apart from their explanations.</td><td data-l="Who">Avery</td><td data-l="What we changed">Findings shown open under headings, each with a "Correct, from the data" line, and a plain verdict at the top.</td></tr>
+          <tr><td data-l="Finding">Titles and paragraphs were read twice, and the chart's month labels ran into its description.</td><td data-l="Who">Brandon</td><td data-l="What we changed">Removed duplicate text, hid the chart's drawn labels from screen readers, and gave the chart its own heading and text description.</td></tr>
+          <tr><td data-l="Finding">He wanted to get data out of a long PDF, which the tool could not do.</td><td data-l="Who">Brandon</td><td data-l="What we changed">"Read it from a chart image or PDF": the AI reads one PDF page's chart into the data box.</td></tr>
+          <tr><td data-l="Finding">Headings were several lines long or written as questions.</td><td data-l="Who">Brandon</td><td data-l="What we changed">Short section titles as headings; questions and answers are level 4 headings under "Ask about the data".</td></tr>
+          <tr><td data-l="Finding">A free-text box that only accepted preset commands was misleading, and buttons sat on the same line as the box.</td><td data-l="Who">Brandon</td><td data-l="What we changed">A list of questions with an Ask button, a real AI question box, and every button on its own line.</td></tr>
+        </tbody>
+      </table>
+      <!-- TODO: add findings from the second walkthrough with Brandon (December 9). -->
+      <h3>What we would change next</h3>
+      <ul>
+        <li>Test with more blind and low-vision users, since one person's needs are not everyone's.</li>
+        <li>Make the extension work in Firefox and read charts inside PDFs open in the browser, and publish it so it installs in one click.</li>
+        <li>Check that each number in a description belongs to the right category, not only that it appears in the data.</li>
+        <li>Show how sure the AI is about values it read from an image, and let readers correct them easily.</li>
+      </ul>
+    </section>
+
+    <section id="team" aria-labelledby="team-title">
+      <h2 id="team-title">Team</h2>
+      <p>Masha Koldubaeva, Colene Agbo and Iris Li, UCLA CS 188, Fall 2026.</p>
+      <ul>
+        <li><a href="https://github.com/ucla-cs188-fall26/blindata">Source code and installation instructions</a></li>
+        <li><a href="https://drive.google.com/file/d/1WkjemGFgnS0aENVtWDRkFUUYJEekb6f9/view">Our zine about the project</a></li>
+      </ul>
+    </section>
   </main>
+
+  <footer class="site">
+    <div class="wrap">Blindata is a student prototype. Its checks are rule-based and do not guarantee that a description is fully correct.</div>
+  </footer>
 </body>
 </html>
