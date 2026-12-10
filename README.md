@@ -14,13 +14,13 @@ The project has three front ends that share the same rule-based checker:
 | --- | --- | --- |
 | **Web page** (`web/`) | Public, no install, no account: <https://ucla-cs188-fall26.github.io/blindata/app/> | Claude, through the team's AI server (`server/`) |
 | **Chrome extension** (`extension/`) | Load unpacked in Chrome or Edge; try it without installing at <https://ucla-cs188-fall26.github.io/blindata/try-extension/> | None |
-| **Python app** (`agent_web.py`) | Runs on your computer at `http://127.0.0.1:8765` (sections 1 to 8 below) | Optional OpenAI model |
+| **Python app** (`agent_web.py`), first version | Runs on your computer at `http://127.0.0.1:8765` (sections 1 to 8 below) | Optional OpenAI model |
 
 ## Quick start
 
 There are two ways to run Blindata. Both cover the two core scenarios: check a
 chart description, then look into a mistake and ask questions about the data.
-Option A takes about a minute. Option B takes about five.
+Option A takes about a minute. Option B takes a few minutes.
 
 ### Option A: online, nothing to install
 
@@ -49,30 +49,24 @@ The project website is <https://ucla-cs188-fall26.github.io/blindata/>.
 
 You need Python 3.9 or newer and Git. No pip packages, no Node.js, no API key.
 
-On macOS or Linux:
-
 ```bash
 git clone https://github.com/ucla-cs188-fall26/blindata.git
 cd blindata
-BLINDATA_AGENT_MODE=rules python3 agent_web.py
+python3 -m http.server 8770 --bind 127.0.0.1 --directory docs
 ```
 
-On Windows PowerShell:
+On Windows, use `python` in place of `python3`. Open
+<http://127.0.0.1:8770/app/> and follow the same steps as Option A. The check,
+the questions without AI and the comparison work without internet. The AI parts
+work too while you are online. Press **Ctrl+C** in the terminal to stop.
 
-```powershell
-git clone https://github.com/ucla-cs188-fall26/blindata.git
-cd blindata
-$env:BLINDATA_AGENT_MODE = 'rules'
-python agent_web.py
-```
+### The first version (Python app)
 
-Open <http://127.0.0.1:8765> and follow [section 4](#4-complete-an-end-to-end-example)
-for both scenarios. Sections 1 to 8 below explain every step in detail.
-
-To run the public web page from Option A offline instead, start
-`python3 -m http.server 8770 --bind 127.0.0.1 --directory docs` in the same
-folder and open <http://127.0.0.1:8770/app/>. Everything except the two AI parts
-works without internet.
+Before the walkthroughs with blind users we built a first version as a Python
+app with a different design, where every finding is a button. It still works
+and shares `checker.py` with the terminal tools and tests. Sections 1 to 8
+below explain how to install and run it. You don't need it for the two
+scenarios above.
 
 ## 1. Install the prerequisites
 
@@ -114,7 +108,7 @@ git pull --ff-only
 Run all remaining commands from this repository directory. Keep `static/`,
 `agent_ui.html`, and the Python files together.
 
-## 3. Start the web app offline
+## 3. Start the Python app offline
 
 Start here to confirm the complete local workflow works without an API key.
 
@@ -179,9 +173,10 @@ supported specification; it does not extract values from a chart screenshot or
 image. The web page can read values from a chart image or PDF page with AI
 (see [The web page](#the-web-page-web)).
 
-## 5. Enable LLM follow-up questions (optional)
+## 5. Enable LLM follow-up questions in the Python app (optional)
 
-Create a key in [OpenAI Platform API Keys](https://platform.openai.com/api-keys).
+This is only for the Python app. The online web page already has AI and needs
+no key. Create a key in [OpenAI Platform API Keys](https://platform.openai.com/api-keys).
 Set it in the **same terminal that starts the server**. The client reads
 `OPENAI_API_KEY` from the process environment; it does not automatically load a
 `.env` file. See the [official OpenAI quickstart](https://developers.openai.com/api/docs/quickstart).
