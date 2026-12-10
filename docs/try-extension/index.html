@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try the Blindata extension</title>
+<style>
+  body {font: 1rem/1.55 system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; color: #202020}
+  figure {margin: 2rem 0; padding: 1rem; border: 1px solid #ccc; border-radius: .25rem}
+  svg {width: 100%; max-width: 420px; height: auto; display: block}
+  table {border-collapse: collapse; margin: .5rem 0} th, td {border: 1px solid #777; padding: .3rem .6rem}
+  .note {color: #444}
+
+  body {max-width: none; margin: 0; padding: 0}
+  .intro {max-width: 60rem; margin: 1.5rem auto 0; padding: 0 1rem}
+  .intro a {color: #1249a6}
+  .layout {display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 1rem; padding: 0 1rem 1rem}
+  article {max-width: 48rem}
+  aside iframe {width: 100%; height: calc(100vh - 2rem); position: sticky; top: 1rem; border: 2px solid #202020; border-radius: .25rem}
+  a:focus-visible, iframe:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px}
+  @media (max-width: 800px) {.layout {grid-template-columns: 1fr} aside iframe {position: static; height: 90vh}}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Try the Blindata browser extension</h1>
+  <p>This page shows the Blindata extension without installing it. It has two parts: first an article with four sample charts, then the Blindata panel, the same panel the real extension opens beside any web page in Chrome with Alt+Shift+B.</p>
+  <p>To try it: <a href="#panel-frame">go to the Blindata panel</a>, press <strong>Scan this page</strong>, then press <strong>Check chart</strong> for any chart. The panel checks the chart's description against its data on this page.</p>
+</div>
+<div class="layout">
+  <article aria-labelledby="article-title">
+    <h2 id="article-title">Sample article with charts</h2>
+
+
+<p class="note">Sample charts for trying the extension. Each one stores its data a different way. The numbers are made up.</p>
+
+<h3>1. Fruit sales (description has errors; data in a table inside the figure)</h3>
+<figure>
+  <svg viewBox="0 0 420 200" role="img" aria-label="Bar chart of fruit sales from January to June, in kilograms. Apples fall steadily from 27 in January to 10 in June. Apples peak in February at 14. Oranges reach 20 in May. Sales rose because of the new marketing campaign.">
+      <rect x="9.0" y="117.0" width="24.0" height="63.0" fill="#1249a6"/>
+      <rect x="35.0" y="129.6" width="24.0" height="50.4" fill="#b5530a"/>
+      <text x="35.0" y="195" text-anchor="middle" font-size="12">Jan</text>
+      <rect x="79.0" y="91.9" width="24.0" height="88.1" fill="#1249a6"/>
+      <rect x="105.0" y="123.3" width="24.0" height="56.7" fill="#b5530a"/>
+      <text x="105.0" y="195" text-anchor="middle" font-size="12">Feb</text>
+      <rect x="149.0" y="66.7" width="24.0" height="113.3" fill="#1249a6"/>
+      <rect x="175.0" y="104.4" width="24.0" height="75.6" fill="#b5530a"/>
+      <text x="175.0" y="195" text-anchor="middle" font-size="12">Mar</text>
+      <rect x="219.0" y="85.6" width="24.0" height="94.4" fill="#1249a6"/>
+      <rect x="245.0" y="104.4" width="24.0" height="75.6" fill="#b5530a"/>
+      <text x="245.0" y="195" text-anchor="middle" font-size="12">Apr</text>
+      <rect x="289.0" y="41.5" width="24.0" height="138.5" fill="#1249a6"/>
+      <rect x="315.0" y="117.0" width="24.0" height="63.0" fill="#b5530a"/>
+      <text x="315.0" y="195" text-anchor="middle" font-size="12">May</text>
+      <rect x="359.0" y="10.0" width="24.0" height="170.0" fill="#1249a6"/>
+      <rect x="385.0" y="110.7" width="24.0" height="69.3" fill="#b5530a"/>
+      <text x="385.0" y="195" text-anchor="middle" font-size="12">Jun</text>
+  </svg>
+  <figcaption>Fruit sales, January to June</figcaption>
+  <details><summary>Show data table</summary><table><caption>Fruit sales in units sold</caption><thead><tr><th scope="col">Month</th><th scope="col">apples</th><th scope="col">oranges</th></tr></thead><tbody><tr><th scope="row">Jan</th><td>10</td><td>8</td></tr><tr><th scope="row">Feb</th><td>14</td><td>9</td></tr><tr><th scope="row">Mar</th><td>18</td><td>12</td></tr><tr><th scope="row">Apr</th><td>15</td><td>12</td></tr><tr><th scope="row">May</th><td>22</td><td>10</td></tr><tr><th scope="row">Jun</th><td>27</td><td>11</td></tr></tbody></table></details>
+</figure>
+
+<h3>2. Monthly sales (data in an embedded Vega-Lite spec)</h3>
+<figure>
+  <svg viewBox="0 0 420 200" role="img" aria-label="Sales peak in March. Sales rise overall.">
+      <rect x="39.5" y="66.7" width="24.0" height="113.3" fill="#1249a6"/>
+      <text x="52.5" y="195" text-anchor="middle" font-size="12">Jan</text>
+      <rect x="144.5" y="44.0" width="24.0" height="136.0" fill="#1249a6"/>
+      <text x="157.5" y="195" text-anchor="middle" font-size="12">Feb</text>
+      <rect x="249.5" y="78.0" width="24.0" height="102.0" fill="#1249a6"/>
+      <text x="262.5" y="195" text-anchor="middle" font-size="12">Mar</text>
+      <rect x="354.5" y="10.0" width="24.0" height="170.0" fill="#1249a6"/>
+      <text x="367.5" y="195" text-anchor="middle" font-size="12">Apr</text>
+  </svg>
+  <figcaption>Monthly sales</figcaption>
+  <script type="application/json">{"$schema": "https://vega.github.io/schema/vega-lite/v5.json", "data": {"values": [{"month": "Jan", "sales": 100}, {"month": "Feb", "sales": 120}, {"month": "Mar", "sales": 90}, {"month": "Apr", "sales": 150}]}, "mark": "bar", "encoding": {"x": {"field": "month", "type": "ordinal"}, "y": {"field": "sales", "type": "quantitative"}}}</script>
+</figure>
+
+<h3>3. Fruit sales (accurate description; data table right after the chart)</h3>
+<figure>
+  <svg viewBox="0 0 420 200" role="img" aria-label="Fruit sales chart" aria-describedby="fruit-long">
+      <rect x="9.0" y="117.0" width="24.0" height="63.0" fill="#1249a6"/>
+      <rect x="35.0" y="129.6" width="24.0" height="50.4" fill="#b5530a"/>
+      <text x="35.0" y="195" text-anchor="middle" font-size="12">Jan</text>
+      <rect x="79.0" y="91.9" width="24.0" height="88.1" fill="#1249a6"/>
+      <rect x="105.0" y="123.3" width="24.0" height="56.7" fill="#b5530a"/>
+      <text x="105.0" y="195" text-anchor="middle" font-size="12">Feb</text>
+      <rect x="149.0" y="66.7" width="24.0" height="113.3" fill="#1249a6"/>
+      <rect x="175.0" y="104.4" width="24.0" height="75.6" fill="#b5530a"/>
+      <text x="175.0" y="195" text-anchor="middle" font-size="12">Mar</text>
+      <rect x="219.0" y="85.6" width="24.0" height="94.4" fill="#1249a6"/>
+      <rect x="245.0" y="104.4" width="24.0" height="75.6" fill="#b5530a"/>
+      <text x="245.0" y="195" text-anchor="middle" font-size="12">Apr</text>
+      <rect x="289.0" y="41.5" width="24.0" height="138.5" fill="#1249a6"/>
+      <rect x="315.0" y="117.0" width="24.0" height="63.0" fill="#b5530a"/>
+      <text x="315.0" y="195" text-anchor="middle" font-size="12">May</text>
+      <rect x="359.0" y="10.0" width="24.0" height="170.0" fill="#1249a6"/>
+      <rect x="385.0" y="110.7" width="24.0" height="69.3" fill="#b5530a"/>
+      <text x="385.0" y="195" text-anchor="middle" font-size="12">Jun</text>
+  </svg>
+  <p id="fruit-long">Bar chart of fruit sales from January to June, in units sold. Apples rise overall from 10 in January to 27 in June, with a dip to 15 in April. Apples peak in June at 27 and are lowest in January at 10. Oranges stay between 8 and 12, peaking in March and April at 12.</p>
+</figure>
+<table><caption>Fruit sales in units sold</caption><thead><tr><th scope="col">Month</th><th scope="col">apples</th><th scope="col">oranges</th></tr></thead><tbody><tr><th scope="row">Jan</th><td>10</td><td>8</td></tr><tr><th scope="row">Feb</th><td>14</td><td>9</td></tr><tr><th scope="row">Mar</th><td>18</td><td>12</td></tr><tr><th scope="row">Apr</th><td>15</td><td>12</td></tr><tr><th scope="row">May</th><td>22</td><td>10</td></tr><tr><th scope="row">Jun</th><td>27</td><td>11</td></tr></tbody></table>
+
+<h3>4. Website visitors (no data on the page)</h3>
+<figure>
+  <svg viewBox="0 0 420 200" role="img" aria-label="Website visitors rose steadily from 1,200 in January to 3,400 in June.">
+      <rect x="22.0" y="120.0" width="24.0" height="60.0" fill="#1249a6"/>
+      <text x="35.0" y="195" text-anchor="middle" font-size="12">Jan</text>
+      <rect x="92.0" y="105.0" width="24.0" height="75.0" fill="#1249a6"/>
+      <text x="105.0" y="195" text-anchor="middle" font-size="12">Feb</text>
+      <rect x="162.0" y="85.0" width="24.0" height="95.0" fill="#1249a6"/>
+      <text x="175.0" y="195" text-anchor="middle" font-size="12">Mar</text>
+      <rect x="232.0" y="65.0" width="24.0" height="115.0" fill="#1249a6"/>
+      <text x="245.0" y="195" text-anchor="middle" font-size="12">Apr</text>
+      <rect x="302.0" y="40.0" width="24.0" height="140.0" fill="#1249a6"/>
+      <text x="315.0" y="195" text-anchor="middle" font-size="12">May</text>
+      <rect x="372.0" y="10.0" width="24.0" height="170.0" fill="#1249a6"/>
+      <text x="385.0" y="195" text-anchor="middle" font-size="12">Jun</text>
+  </svg>
+  <figcaption>Website visitors per month</figcaption>
+</figure>
+<p class="note">For chart 4, paste this into the extension's data box: <code>Month,Visitors</code> then one line per month, for example <code>Jan,1200</code>.</p>
+
+  </article>
+  <aside aria-labelledby="panel-title">
+    <h2 id="panel-title" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Blindata panel</h2>
+    <iframe id="panel-frame" src="panel/panel.html" title="Blindata extension panel" tabindex="0"></iframe>
+  </aside>
+</div>
+</body>
+</html>

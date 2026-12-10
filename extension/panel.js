@@ -29,6 +29,21 @@
     }
   }
 
+  // In Chrome the panel runs code in the active tab. On the "try it" web page (docs/try-extension)
+  // there is no extension API: the panel sits in a frame beside the page it checks, so it runs the
+  // same code in that page directly.
+  const hasExtensionApi = typeof chrome !== 'undefined' && !!(chrome.scripting && chrome.tabs);
+  async function runOnPage(options) {
+    if (hasExtensionApi) return chrome.scripting.executeScript({ target: { tabId: await activeTabId() }, ...options });
+    const page = window.parent;
+    if (page === window) throw new Error('No page to scan');
+    if (options.files) {
+      const source = await (await fetch(options.files[0])).text();
+      return [{ result: page.eval(source) }];
+    }
+    return [{ result: page.eval(`(${options.func})(...${JSON.stringify(options.args || [])})`) }];
+  }
+
   async function activeTabId() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab) throw new Error('No active tab');
@@ -41,7 +56,7 @@
     el('scan-status').textContent = 'Scanning…';
     el('chart-list').replaceChildren();
     try {
-      const [result] = await chrome.scripting.executeScript({ target: { tabId: await activeTabId() }, files: ['scan.js'] });
+      const [result] = await runOnPage({ files: ['scan.js'] });
       charts = (result && result.result) || [];
     } catch (e) {
       el('scan-status').textContent = 'This page cannot be scanned. Browser pages and the Chrome Web Store are blocked, and local files need "Allow access to file URLs" turned on for this extension. You can still paste data and a description in section 2.';
@@ -69,8 +84,7 @@
     el('data').value = chart.data;
     el('description').value = chart.description;
     try {
-      await chrome.scripting.executeScript({
-        target: { tabId: await activeTabId() },
+      await runOnPage({
         args: [chart.id],
         func: (id) => {
           document.querySelectorAll('[data-blindata-active]').forEach((n) => { n.style.outline = ''; n.removeAttribute('data-blindata-active'); });
