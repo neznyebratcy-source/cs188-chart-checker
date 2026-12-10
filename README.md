@@ -152,8 +152,9 @@ python3 --version
 On Windows, use `python` instead of `python3` in every command below. If neither
 command is available, finish installing Python and reopen your terminal.
 
-The project uses only the Python standard library. **No pip packages, Node.js,
-frontend build, or separate agent installation are required.**
+The Python app uses only the Python standard library. **No pip packages, frontend
+build, or separate agent installation are required.** Node.js is needed only to
+rebuild or test the public web page (see [The web page](#the-web-page-web)).
 
 ## 2. Download the entire project
 
