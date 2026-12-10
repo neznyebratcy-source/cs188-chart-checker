@@ -1,4 +1,4 @@
-<img src="docs/images/logo.png" alt="Blindata logo: a bar chart whose last bar is a question mark, above the words blind data." width="160">
+<img src="docs/images/logo.png" alt="Blindata logo: a bar chart whose last bar is a question mark, above the word blindata." width="160">
 
 # Blindata: chart description checker and evidence explorer
 
