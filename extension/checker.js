@@ -1,5 +1,5 @@
 /*
- * Blindata checker and offline evidence agent, ported from checker.py and
+ * checker and offline evidence agent, ported from checker.py and
  * interactive_agent.py (ucla-cs188-fall26/blindata) to run in the browser.
  * Rule-based and deterministic; no network access.
  */
@@ -166,7 +166,7 @@
 
   // format: 'csv' | 'tsv' | 'json' | 'txt' (txt = detect from content)
   function load(text, format) {
-    text = text.replace(/^﻿/, '');
+    text = text.replace(/^\uFEFF/, '');
     if (!text.trim()) throw new Error('no data was provided');
     let out;
     if (format === 'csv') out = fromTable(parseDelimited(text, ','));

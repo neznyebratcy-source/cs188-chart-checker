@@ -1,6 +1,8 @@
 # Blindata Chrome extension (prototype)
 
-Checks a chart's accessible description against the chart's data on the page you're reading, in Chrome's side panel. Uses the same checker as the web version (`checker.js` is a copy of `../web/checker.js`), runs locally, and sends nothing anywhere.
+Checks a chart's accessible description against the chart's data on the page you're reading, in Chrome's side panel. Uses the same checker, layout and wording as the web version (`checker.js` is a copy of `../web/checker.js`), runs locally, uses no AI and sends nothing anywhere.
+
+Works in Chrome and Edge (it uses Chrome's side panel). Firefox is not supported yet.
 
 ## Load it
 
@@ -34,4 +36,5 @@ Checks a chart's accessible description against the chart's data on the page you
 - Can't scan `chrome://` pages or the Chrome Web Store.
 - Asks for access to all sites so the scan works on any page. A real release would use `activeTab` only.
 - If `../web/checker.js` changes, copy it here again: `cp ../web/checker.js .`
-- Tested by loading it in Chromium and by running the panel against the demo page; not yet tested with a screen reader.
+- AI questions and reading data from a chart image are only in the web version for now: an extension would need its own server and API key.
+- Tested by loading it in Chromium and running the panel against the demo page (scan, all four charts, questions, compare), plus an automated accessibility check; not yet tested with a real screen reader.

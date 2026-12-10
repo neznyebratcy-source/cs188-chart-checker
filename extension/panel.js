@@ -1,11 +1,16 @@
 'use strict';
-// Side panel logic. Uses the same checker.js and results layout as ../web/app.html.
+// Side panel logic. Same checker.js, results layout and wording as ../web/app.html (without the AI parts).
 {
   const el = (id) => document.getElementById(id);
   const error = el('error');
-  const GROUPS = [['contradicted', 'Conflicts with the data'], ['missing', 'Potentially missing'],
-    ['unverifiable', 'Cannot be assessed from these data'], ['verified', 'Consistent with the data']];
-  let agent = null, hits = new Set(), charts = [];
+  const GROUPS = [['contradicted', 'Mistakes'], ['missing', 'Missing from the description'],
+    ['unverifiable', 'Cannot be checked'], ['verified', 'Correct statements']];
+  const KIND_TITLE = { maximum: 'Peak', minimum: 'Lowest point', trend: 'Overall trend', value: 'Number', unit: 'Unit', completeness: 'Missing series', claim: 'Statement' };
+  let agent = null, hits = new Set(), charts = [], lastAnswer = '', presets = [];
+
+  const make = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+  const fmt = (v) => Blindata.fmt(v);
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
   function markActivated(button) {
     if (!button) return;
@@ -13,6 +18,16 @@
     button.classList.add('is-last-activated');
   }
   document.addEventListener('click', (event) => markActivated(event.target.closest('button')));
+
+  async function copyText(text, statusId, label) {
+    const status = el(statusId);
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = `${label} copied to the clipboard.`;
+    } catch {
+      status.textContent = `Unable to copy the ${label.toLowerCase()}. Your browser blocked the clipboard.`;
+    }
+  }
 
   async function activeTabId() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -29,23 +44,20 @@
       const [result] = await chrome.scripting.executeScript({ target: { tabId: await activeTabId() }, files: ['scan.js'] });
       charts = (result && result.result) || [];
     } catch (e) {
-      el('scan-status').textContent = 'This page cannot be scanned. Browser pages and the Chrome Web Store are blocked, and local files need "Allow access to file URLs" turned on for this extension. You can still paste data and a description below.';
+      el('scan-status').textContent = 'This page cannot be scanned. Browser pages and the Chrome Web Store are blocked, and local files need "Allow access to file URLs" turned on for this extension. You can still paste data and a description in section 2.';
       return;
     }
     if (!charts.length) {
-      el('scan-status').textContent = 'No charts with a description were found on this page. You can paste data and a description below.';
+      el('scan-status').textContent = 'No charts with a description were found on this page. You can paste data and a description in section 2.';
       return;
     }
     const withData = charts.filter((c) => c.data).length;
-    el('scan-status').textContent = `Found ${charts.length} ${charts.length === 1 ? 'chart' : 'charts'} with a description; ${withData} with data.`;
+    el('scan-status').textContent = `Found ${charts.length} ${charts.length === 1 ? 'chart' : 'charts'} with a description; ${withData} of them ${withData === 1 ? 'has' : 'have'} data on the page.`;
     charts.forEach((chart, i) => {
-      const button = document.createElement('button');
+      const button = make('button', `Check chart ${i + 1}: ${chart.title}`);
       button.type = 'button';
-      button.textContent = `Check chart ${i + 1}: ${chart.title}`;
-      const source = document.createElement('p');
-      source.className = 'chart-source';
+      const source = make('p', chart.source + '.', 'note');
       source.id = `chart-source-${i}`;
-      source.textContent = chart.source + '.';
       button.setAttribute('aria-describedby', source.id);
       button.addEventListener('click', () => chooseChart(chart));
       el('chart-list').append(button, source);
@@ -73,26 +85,145 @@
     if (chart.data) runVerification();
     else {
       el('explorer').hidden = true;
-      error.textContent = 'No data was found for this chart. Paste the chart data in the Reference chart data box, then press Run verification.';
+      error.textContent = 'No data was found on the page for this chart. Paste its data into the Chart data box in section 2, then press Check description.';
       el('data').focus();
     }
   }
 
-  // ---- 2. Verify and explore (same as the web app) -----------------------
-  function findingButtonLabel(finding) {
-    const subjects = { maximum: 'peak claim', minimum: 'minimum claim', trend: 'trend claim', value: 'reported number', unit: 'stated unit', claim: 'claim' };
-    const subject = subjects[finding.kind] || 'claim';
-    const about = finding.series ? ` for ${finding.series}` : '';
-    let action;
-    switch (finding.status) {
-      case 'contradicted': action = `See why the ${subject}${about} conflicts with the data.`; break;
-      case 'verified': action = `See how the ${subject}${about} matches the data.`; break;
-      case 'unverifiable': action = `See why the data cannot verify this ${subject}${about}.`; break;
-      case 'missing': action = finding.series ? `See why ${finding.series} is listed as missing from the description.`
-        : 'See which data series the description leaves out.'; break;
-      default: action = 'Explore this finding and its source evidence.';
+  // ---- Questions and answers ---------------------------------------------
+  function answerBox(id, question) {
+    const box = el(id + '-answer');
+    box.hidden = false;
+    box.querySelector('h4').textContent = 'Answer: ' + question;
+    return box.querySelector('p');
+  }
+  function showResult(result, question, from) {
+    el('history').querySelector('.empty')?.remove();
+    const entry = make('div', null, 'finding');
+    entry.append(make('h4', question), make('p', result.answer));
+    el('history').prepend(entry);
+    if (from) answerBox(from, question).textContent = result.answer;
+    lastAnswer = result.answer;
+    el('answer').textContent = `${question.replace(/[.?!]+$/, '')}. ${result.answer}`;
+    hits = new Set((result.evidence || []).map((r) => r.series + '|' + r.label));
+    renderData();
+  }
+
+  // ---- 2. Verify ---------------------------------------------------------
+  function accurateText() {
+    return agent.ask('corrected description').answer.replace(/^Suggested data-grounded summary \(not the original description\):\s*/, '')
+      .replace(/(^|\. )([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase());
+  }
+
+  function truthFor(finding) {
+    if (finding.kind === 'unit') {
+      return agent.unit ? `The chart's unit is ${agent.unit}.`
+        : 'The data does not name a unit, so the checker uses the default unit, units.';
     }
-    return `Finding ${finding.id}: ${action}`;
+    if (finding.status === 'unverifiable') return 'The numbers cannot confirm or deny this. It is not an error.';
+    const name = finding.series;
+    if (!name) return agent.inspect(finding.id).answer.split('\n').slice(1).join(' ');
+    const v = agent.series[name], L = agent.labels, at = (x) => L.filter((_, i) => v[i] === x).join(' and ');
+    const mx = Math.max(...v), mn = Math.min(...v), first = v[0], last = v[v.length - 1];
+    let main = '';
+    if (finding.kind === 'maximum') main = `The highest value for ${name} is ${fmt(mx)}, in ${at(mx)}.`;
+    else if (finding.kind === 'minimum') main = `The lowest value for ${name} is ${fmt(mn)}, in ${at(mn)}.`;
+    else if (finding.kind === 'trend') main = `${name}: ${last > first ? 'up' : last < first ? 'down' : 'flat'} overall, from ${fmt(first)} in ${L[0]} to ${fmt(last)} in ${L[L.length - 1]}.`;
+    return cap(`${main} All values for ${name}: ${L.map((l, i) => `${l} ${fmt(v[i])}`).join(', ')}.`.trim());
+  }
+
+  function renderFindings() {
+    const b = agent.buckets, count = (k) => (b[k] || []).length;
+    const bad = count('contradicted');
+    const n = (k, one, many) => `${count(k)} ${count(k) === 1 ? one : many}`;
+    const extra = [count('verified') && n('verified', 'statement is correct', 'statements are correct'),
+      count('unverifiable') && n('unverifiable', 'cannot be checked with numbers', 'cannot be checked with numbers'),
+      count('missing') && n('missing', 'thing in the data is not mentioned', 'things in the data are not mentioned')].filter(Boolean);
+    const verdict = el('verdict');
+    verdict.className = 'info ' + (bad ? 'bad' : 'good');
+    verdict.textContent = (bad
+      ? `This description has ${bad === 1 ? '1 mistake' : bad + ' mistakes'}. The correct values are listed below. `
+      : 'No mistakes found. ') + (extra.length ? `Also: ${extra.join(', ')}.` : '');
+    const parent = el('findings');
+    parent.replaceChildren();
+    for (const [status, title] of GROUPS) {
+      const items = agent.findings.filter((f) => f.status === status);
+      if (!items.length) continue;
+      parent.appendChild(make('h3', `${title} (${items.length})`));
+      for (const finding of items) {
+        const box = make('div', null, 'finding ' + status);
+        const about = finding.series ? ` for ${finding.series}` : '';
+        box.appendChild(make('h4', `Finding ${finding.id}: ${KIND_TITLE[finding.kind] || 'Statement'}${about}`));
+        box.appendChild(make('p', finding.message));
+        if (status === 'contradicted') {
+          const p = make('p', null, 'truth');
+          p.append('Correct, from the data: ', truthFor(finding));
+          box.appendChild(p);
+        } else if (status === 'verified' || status === 'unverifiable') {
+          box.appendChild(make('p', truthFor(finding)));
+        }
+        parent.appendChild(box);
+      }
+    }
+    if (!agent.findings.length) parent.appendChild(make('p', 'The checker found no statements it could compare with the data.'));
+  }
+
+  function fillSelects() {
+    const options = (select, selected) => {
+      select.replaceChildren(...agent.labels.map((l) => { const o = make('option', l); o.value = l; return o; }));
+      select.value = selected;
+    };
+    options(el('compare-a'), agent.labels[0]);
+    options(el('compare-b'), agent.labels[Math.min(1, agent.labels.length - 1)]);
+    const names = Object.keys(agent.series), L = agent.labels;
+    const join = (results) => ({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) });
+    presets = [
+      ['What are the mistakes in the description?', () => {
+        const bad = agent.findings.filter((f) => f.status === 'contradicted');
+        return { answer: bad.length ? bad.map((f) => `${f.message} Correct: ${truthFor(f)}`).join('\n')
+          : 'There are no mistakes. No statement conflicts with the data.' };
+      }],
+      ['What are the highest and lowest values?', () => join(names.map((n) => agent.ask(`maximum ${n}`)))],
+      ['Does each series go up or down overall?', () => join(names.map((n) => {
+        const v = agent.series[n], first = v[0], last = v[v.length - 1];
+        const dir = last > first ? 'up' : last < first ? 'down' : 'flat';
+        return { answer: cap(`${n}: ${dir} overall, from ${fmt(first)} in ${L[0]} to ${fmt(last)} in ${L[L.length - 1]}.`),
+          evidence: agent.rows(n, [L[0], L[L.length - 1]]) };
+      }))],
+      ...L.map((label, i) => [`What are the values in ${label}?`, () => ({
+        answer: `In ${label}: ` + names.map((n) => `${n} ${fmt(agent.series[n][i])}`).join(', ') + (agent.unit ? ` (${agent.unit})` : '') + '.',
+        evidence: names.flatMap((n) => agent.rows(n, [label])) })]),
+      ...names.map((n) => [`What are all the values for ${n}?`, () => agent.ask(`show original values for ${n}`)]),
+    ];
+    el('preset').replaceChildren(...presets.map(([label], k) => { const o = make('option', label); o.value = String(k); return o; }));
+  }
+
+  function renderData() {
+    if (!agent) return;
+    const names = Object.keys(agent.series);
+    const table = el('data-table');
+    table.replaceChildren();
+    table.createCaption().textContent = 'Source data' + (agent.unit ? ` (${agent.unit})` : '');
+    const headRow = table.createTHead().insertRow();
+    for (const text of ['Category', ...names]) {
+      const th = make('th', text, text === 'Category' ? '' : 'num');
+      th.scope = 'col';
+      headRow.appendChild(th);
+    }
+    const body = table.createTBody();
+    agent.labels.forEach((label, i) => {
+      const tr = body.insertRow();
+      const th = make('th', label); th.scope = 'row'; tr.appendChild(th);
+      for (const name of names) {
+        const td = tr.insertCell();
+        td.className = 'num';
+        td.textContent = fmt(agent.series[name][i]);
+        if (hits.has(name + '|' + label)) {
+          td.classList.add('hit');
+          td.appendChild(make('span', ', used in the latest answer', 'sr-only'));
+        }
+      }
+    });
   }
 
   function runVerification() {
@@ -100,7 +231,7 @@
     agent = null;
     el('explorer').hidden = true;
     if (!el('data').value.trim() || !el('description').value.trim()) {
-      error.textContent = 'Enter both reference chart data and an accessible description.';
+      error.textContent = 'Enter both the chart data and the description to check.';
       return;
     }
     try {
@@ -111,114 +242,45 @@
     }
     el('explorer').hidden = false;
     renderFindings();
-    showResult(agent.summary());
-    el('explore-title').focus();
-  }
-
-  function showResult(result) {
-    el('answer').textContent = result.answer;
-    const body = el('evidence-rows');
-    body.replaceChildren();
-    for (const row of result.evidence || []) {
-      const tr = body.insertRow();
-      for (const value of [row.row_index, row.label, row.series, Blindata.fmt(row.value)]) tr.insertCell().textContent = String(value);
-    }
-    el('evidence-section').hidden = !(result.evidence || []).length;
-    hits = new Set((result.evidence || []).map((r) => r.series + '|' + r.label));
+    el('accurate').textContent = accurateText();
+    fillSelects();
+    el('history').replaceChildren(make('p', 'No questions asked yet.', 'note empty'));
+    for (const id of ['preset', 'compare']) el(id + '-answer').hidden = true;
+    lastAnswer = '';
+    hits = new Set();
     renderData();
-  }
-
-  function ask(question) {
-    if (!agent) return;
-    error.textContent = '';
-    showResult(agent.ask(String(question || '').trim()));
-  }
-
-  async function copyText(text, statusId, label) {
-    const status = el(statusId);
-    try {
-      await navigator.clipboard.writeText(text);
-      status.textContent = `${label} copied to the clipboard.`;
-    } catch {
-      status.textContent = `Unable to copy the ${label.toLowerCase()}. Check browser clipboard permissions.`;
-    }
-  }
-
-  function renderFindings() {
-    const b = agent.buckets;
-    const count = (k) => b[k].length;
-    el('verdict').textContent = `Results: ${count('verified')} consistent with the data, ${count('contradicted')} conflicting, ` +
-      `${count('unverifiable')} cannot be assessed, ${count('missing')} potentially missing.`;
-    const parent = el('finding-buttons');
-    parent.replaceChildren();
-    for (const [status, title] of GROUPS) {
-      const items = agent.findings.filter((f) => f.status === status);
-      if (!items.length) continue;
-      const group = document.createElement('div');
-      group.className = 'finding-group';
-      const heading = document.createElement('h4');
-      heading.className = 'group-title';
-      heading.textContent = `${title} (${items.length})`;
-      group.appendChild(heading);
-      for (const finding of items) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = findingButtonLabel(finding);
-        const text = document.createElement('p');
-        text.className = 'finding-text';
-        text.id = `finding-text-${finding.id}`;
-        text.textContent = finding.message;
-        button.setAttribute('aria-describedby', text.id);
-        button.addEventListener('click', () => ask(`inspect ${finding.id}`));
-        group.append(button, text);
-      }
-      parent.appendChild(group);
-    }
-    const notes = b.number_notes;
-    el('notes-box').hidden = !notes.length;
-    el('notes-summary').textContent = `Number notes, ${notes.length} (presence only, not verification)`;
-    el('notes').replaceChildren(...notes.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
-  }
-
-  function renderData() {
-    if (!agent) return;
-    const names = Object.keys(agent.series);
-    const table = el('data-table');
-    table.replaceChildren();
-    table.createCaption().textContent = 'Source values' + (agent.unit ? ` (${agent.unit})` : '');
-    const head = table.createTHead().insertRow();
-    for (const text of ['Category', ...names]) {
-      const th = document.createElement('th');
-      th.scope = 'col'; th.textContent = text;
-      if (text !== 'Category') th.className = 'num';
-      head.appendChild(th);
-    }
-    const body = table.createTBody();
-    agent.labels.forEach((label, i) => {
-      const tr = body.insertRow();
-      const th = document.createElement('th');
-      th.scope = 'row'; th.textContent = label; tr.appendChild(th);
-      for (const name of names) {
-        const td = tr.insertCell();
-        td.className = 'num';
-        td.textContent = Blindata.fmt(agent.series[name][i]);
-        if (hits.has(name + '|' + label)) {
-          td.classList.add('hit');
-          const flag = document.createElement('span');
-          flag.className = 'sr-only'; flag.textContent = ', in latest evidence';
-          td.appendChild(flag);
-        }
-      }
-    });
+    el('check-status').textContent = 'Check finished. ' + el('verdict').textContent;
+    el('results-title').focus();
   }
 
   el('verify-form').addEventListener('submit', (event) => { event.preventDefault(); runVerification(); });
-  el('ask-form').addEventListener('submit', (event) => { event.preventDefault(); ask(el('question').value); });
-  el('summary-button').addEventListener('click', () => ask('summary'));
-  el('source-button').addEventListener('click', () => ask('show evidence'));
-  el('correction-button').addEventListener('click', () => ask('corrected description'));
-  el('copy-response-button').addEventListener('click', () => copyText(el('answer').textContent, 'copy-response-status', 'Response'));
-  el('copy-report-button').addEventListener('click', () => {
-    copyText(Blindata.report('the accessible description', agent.buckets), 'copy-report-status', 'Report');
+
+  el('preset-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!agent) return;
+    const [label, run] = presets[Number(el('preset').value)];
+    showResult(run(), label, 'preset');
+  });
+
+  el('compare-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!agent) return;
+    const a = el('compare-a').value, b = el('compare-b').value;
+    const question = `Compare ${a} and ${b}`;
+    if (a === b) { showResult({ answer: 'Choose two different categories to compare.' }, question, 'compare'); return; }
+    const results = Object.keys(agent.series).map((n) => agent.ask(`compare ${n} ${a} and ${b}`));
+    showResult({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) }, question, 'compare');
+  });
+
+  el('copy-response-button').addEventListener('click', () => copyText(lastAnswer || 'No question asked yet.', 'copy-response-status', 'Answer'));
+  el('copy-all-button').addEventListener('click', () => {
+    if (!agent) return;
+    const names = Object.keys(agent.series);
+    const findings = [...el('findings').children].map((n) => n.innerText.trim()).join('\n\n');
+    const data = ['Category: ' + names.join(', '), ...agent.labels.map((l, i) => `${l}: ` + names.map((n) => fmt(agent.series[n][i])).join(', '))].join('\n');
+    const text = ['Blindata results', 'Description checked:\n' + agent.description, 'Verdict:\n' + el('verdict').textContent,
+      'Findings:\n' + findings, 'Accurate description:\n' + el('accurate').textContent,
+      'Source data' + (agent.unit ? ` (${agent.unit})` : '') + ':\n' + data].join('\n\n');
+    copyText(text, 'copy-all-status', 'All results');
   });
 }
