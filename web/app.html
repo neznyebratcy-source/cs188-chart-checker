@@ -246,6 +246,9 @@
   const COLORS = ['#1249a6', '#b5530a', '#5b6470', '#202020'];
   let agent = null, hits = new Set(), lastAnswer = '', presets = [];
   let chartImage = null, dataFromImage = false, imageUnit = '';
+  // Address of the team's AI server (server/worker.js), e.g. https://blindata-ai.NAME.workers.dev
+  // Leave empty to fall back to the "Turn on AI for testing" API key box.
+  const AI_PROXY_URL = '';
   let sample = null, aiTurns = [], aiController = null;
 
   const make = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
@@ -588,6 +591,11 @@
   (async () => {
     try { sample = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('sample') : null; }
     catch { sample = null; }
+    if (!sample && AI_PROXY_URL) {
+      sample = apiClient(null, AI_PROXY_URL);
+      setAiAvailable(true);
+      return;
+    }
     if (!sample) {
       setAiAvailable(false, 'AI is not switched on. To test it, use "Turn on AI for testing" at the top of the page. Choose a question and Compare below work without AI.');
       el('key-form').hidden = false;
@@ -615,7 +623,7 @@
     const data = await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1]); r.readAsDataURL(jpeg); });
     return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } };
   }
-  function apiClient(key) {
+  function apiClient(key, proxyUrl) {
     async function call(input, opts = {}) {
       const turns = typeof input === 'string' ? [{ role: 'user', content: input }] : input;
       const messages = [];
@@ -630,10 +638,11 @@
       }
       let res;
       try {
-        res = await fetch('https://api.anthropic.com/v1/messages', {
+        res = await fetch(proxyUrl || 'https://api.anthropic.com/v1/messages', {
           method: 'POST', signal: opts.signal,
-          headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01',
-            'anthropic-dangerous-direct-browser-access': 'true' },
+          headers: proxyUrl ? { 'content-type': 'application/json' }
+            : { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01',
+              'anthropic-dangerous-direct-browser-access': 'true' },
           body: JSON.stringify({ model: API_MODEL, max_tokens: 1500, messages }),
         });
       } catch (e) {
