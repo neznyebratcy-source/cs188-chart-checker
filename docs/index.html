@@ -39,6 +39,7 @@
     figure {margin: 0}
     figure img {width: 100%; height: auto; border: 1px solid var(--line); border-radius: .25rem; display: block}
     figcaption {color: var(--muted); font-size: .92rem; margin-top: .4rem}
+    .board {display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.25rem; align-items: start; max-width: 48rem}
     .todo {border: 2px dashed var(--line); border-radius: .5rem; padding: 1.5rem 1rem; color: var(--muted); text-align: center}
     .video {position: relative; aspect-ratio: 16 / 9; max-width: 48rem; margin-top: 1rem}
     .video iframe {position: absolute; inset: 0; width: 100%; height: 100%; border: 1px solid var(--line); border-radius: .5rem}
@@ -50,7 +51,7 @@
     footer.site {color: var(--muted); font-size: .95rem; padding: 2rem 0 3rem}
     @media (max-width: 760px) {
       .hero .wrap {grid-template-columns: 1fr} .hero img {width: 6.5rem}
-      .grid3 {grid-template-columns: 1fr}
+      .grid3, .board {grid-template-columns: 1fr}
       .stack thead {position: absolute; left: -999px}
       .stack tr {display: block; border: 1px solid var(--line); margin-bottom: .75rem}
       .stack td, .stack th {display: block; border: 0}
@@ -172,10 +173,23 @@
 
     <section id="sketches" aria-labelledby="sketches-title">
       <h2 id="sketches-title">Sketches and storyboards</h2>
-      <!-- TODO: replace with photos of sketches, storyboards and the paper prototype (IMG 1 to 7), saved in docs/images/. -->
+      <h3>Storyboard</h3>
+      <p>A blind reader gets a chart and a text description and can't tell if the text is right. Today they have to ask a sighted person to check it. With our tool they run the check on their own laptop, hear the result, and keep working without help.</p>
+      <div class="board">
+        <figure>
+          <img src="images/storyboard-1.png" alt="Storyboard panels 1 to 4, hand drawn. 1: A person at a desk looks at a bar chart and a box labeled Text Description and asks, Can I trust the text? 2: They ask a sighted person standing by the chart, Check it for me pls. 3: Labeled Our Project, a laptop shows the chart, a Run Verification button and lines of text. 4: The laptop shows an AI Explanation.">
+          <figcaption>Panels 1 to 4</figcaption>
+        </figure>
+        <figure>
+          <img src="images/storyboard-2.png" alt="Storyboard panels 5 and 6, hand drawn. 5: The person clicks Run Verification on the laptop, which plays sound, and says, This helps! 6: The person sits at the laptop and says, Now I can work myself!">
+          <figcaption>Panels 5 and 6</figcaption>
+        </figure>
+      </div>
+      <p>In the storyboard the answer is an "AI Explanation". Later we changed that. The check itself became fixed rules with no AI, and AI only answers your own questions.</p>
+      <!-- TODO: add photos of the sketches and the paper prototype (IMG 1 to 7), saved in docs/images/. -->
+      <h3>Sketches and paper prototype</h3>
       <div class="grid3">
         <div class="todo">Sketches: photos coming</div>
-        <div class="todo">Storyboard: photos coming</div>
         <div class="todo">Paper prototype: photos coming</div>
       </div>
     </section>
