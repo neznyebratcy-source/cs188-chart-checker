@@ -16,7 +16,7 @@ The project has three front ends that share the same rule-based checker:
 | **Chrome extension** (`extension/`) | Load unpacked in Chrome or Edge; try it without installing at <https://ucla-cs188-fall26.github.io/blindata/try-extension/> | None |
 | **Python app** (`agent_web.py`) | Runs on your computer at `http://127.0.0.1:8765` (sections 1 to 8 below) | Optional OpenAI model |
 
-## Quick start for graders
+## Quick start
 
 There are two ways to run Blindata. Both cover the two core scenarios: check a
 chart description, then look into a mistake and ask questions about the data.
@@ -325,7 +325,7 @@ data handling, and further limitations.
 
 ## For developers
 
-The sections below are for changing and publishing the code. Graders do not need them.
+The sections below are for changing and publishing the code.
 
 ## The web page (`web/`)
 
