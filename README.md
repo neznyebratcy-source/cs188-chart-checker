@@ -4,11 +4,106 @@ Blindata helps a blind or low-vision reader compare a chart's text description
 with its underlying data, then investigate the results through an interactive
 agent. The existing checker runs first; the agent explains findings and retrieves
 original data evidence. You can use the entire workflow offline, or enable an
-OpenAI model for natural-language follow-up questions.
+AI model for natural-language follow-up questions.
 
-## Run the project website
+The project has three front ends that share the same rule-based checker:
 
-The project website displays the problem statement. Open
+| Front end | Where | AI |
+| --- | --- | --- |
+| **Web page** (`web/`) | Public, no install, no account: <https://ucla-cs188-fall26.github.io/blindata/app/> | Claude, through the team's AI server (`server/`) |
+| **Chrome extension** (`extension/`) | Load unpacked in Chrome or Edge; try it without installing at <https://ucla-cs188-fall26.github.io/blindata/try-extension/> | None |
+| **Python app** (`agent_web.py`) | Runs on your computer at `http://127.0.0.1:8765` (sections 1 to 8 below) | Optional OpenAI model |
+
+## Use it online
+
+No download, account or key is needed.
+
+- **Checker:** <https://ucla-cs188-fall26.github.io/blindata/app/>. Pick an
+  example or paste a chart's data and description, then press
+  **Check description**. A tutorial at the top explains every section, and
+  says which parts use AI and which do not.
+- **Extension preview:** <https://ucla-cs188-fall26.github.io/blindata/try-extension/>.
+  A sample article with four charts and the extension's real side panel beside
+  it, so it can be tried in any browser, including Firefox with a screen reader.
+- **Project home:** <https://ucla-cs188-fall26.github.io/blindata/> with the
+  problem statement and links to both.
+
+## The web page (`web/`)
+
+`web/app.html` is the whole page: HTML, styles and the page script. It reuses
+`web/checker.js`, the JavaScript port of `checker.py`. Its sections are:
+
+1. **Enter the chart data and description**: examples, data format, data file,
+   and **No data? Read it from a chart image or PDF** (AI).
+2. **Results**: a plain-language verdict, then findings grouped as Mistakes,
+   Missing from the description, Cannot be checked and Correct statements. Each
+   mistake has a "Correct, from the data" line. **Copy all results** copies the
+   whole report.
+3. **Accurate description**: written from the data by rules, without AI.
+4. **Ask about the data**: **Ask the AI a question** (AI), **Choose a question**
+   and **Compare two categories** (no AI). Each answer appears right under the
+   question and is also kept in "All questions and answers".
+5. **Source data**: the data table and a text description of the bar chart.
+
+Everything is shown open under headings (h1 to h4) for screen-reader heading
+navigation; the only buttons are actions (Check description, Ask, Compare, copy).
+
+### Where the AI comes from
+
+The checker itself never uses AI. The two AI features (typed questions, and
+reading values from a chart image or one PDF page) call Claude
+(`claude-sonnet-5-5`) in one of three ways, chosen automatically:
+
+| Where the page runs | How AI works |
+| --- | --- |
+| GitHub Pages (normal case) | Through the Cloudflare Worker in [`server/`](server/README.md), which keeps the Claude API key as a secret. The page's `AI_PROXY_URL` constant points to it. |
+| As a Claude artifact | On the viewer's own Claude account (the page asks permission first). |
+| Anywhere with `AI_PROXY_URL` empty | A **Turn on AI for testing** box takes a Claude API key that stays only in that tab's memory. |
+
+PDF pages are drawn with pdf.js (`web/vendor/`, Apache-2.0) and sent as an
+image. Values read from an image are estimates, and the page says so.
+
+### Build and publish
+
+The page is published from `docs/`, which GitHub Pages serves. After changing
+`web/app.html`, `web/checker.js` or anything in `extension/`, rebuild and commit
+the generated files:
+
+```bash
+node web/build.js
+```
+
+It writes `docs/app/` (the checker page plus pdf.js), `docs/try-extension/`
+(the extension preview, built from `extension/demo/demo.html` and
+`extension/panel.*`), and `web/dist/` for local testing (not committed).
+To try the published version locally:
+
+```bash
+python3 -m http.server 8770 --bind 127.0.0.1 --directory docs
+```
+
+Then open <http://127.0.0.1:8770/app/>. The AI server accepts requests from
+GitHub Pages and from `http://127.0.0.1:8770`, so AI works locally on that port.
+
+`web/checker.js` and `extension/checker.js` must stay identical:
+
+```bash
+cp web/checker.js extension/checker.js
+```
+
+### Run the web tests
+
+```bash
+node web/test.js
+```
+
+This checks `web/checker.js` against the same cases and examples as the Python
+checker. It needs Node.js but no packages and no network.
+
+## Run the project website locally
+
+The project website (`docs/`) has the problem statement and links to the
+checker and the extension preview. Open
 [`docs/index.html`](docs/index.html) directly in a browser, or serve it locally
 with these steps.
 
@@ -29,9 +124,9 @@ with these steps.
 3. Open [http://127.0.0.1:8770/](http://127.0.0.1:8770/) in your browser.
    Press **Ctrl+C** in the terminal to stop the server.
 
-For GitHub Pages, a repository admin can open **Settings → Pages**, choose
-**Deploy from a branch**, select **main** and **/docs**, then click **Save**.
-Once published, the site is available at <https://ucla-cs188-fall26.github.io/blindata/>.
+GitHub Pages is turned on (**Settings → Pages**: **Deploy from a branch**,
+**main**, **/docs**). Every push to `main` republishes the site within a couple
+of minutes at <https://ucla-cs188-fall26.github.io/blindata/>.
 
 To run the interactive checker and agent, see [Start the web app offline](#3-start-the-web-app-offline).
 
@@ -134,8 +229,10 @@ In offline mode, use supported commands such as `summary`, `why 1`,
 `show original values for sales`, `compare sales February and March`,
 `maximum sales`, and `corrected description`.
 
-The data must come from the chart's underlying table or supported specification;
-this prototype does not extract values from a chart screenshot or image.
+In the Python app, the data must come from the chart's underlying table or
+supported specification; it does not extract values from a chart screenshot or
+image. The web page can read values from a chart image or PDF page with AI
+(see [The web page](#the-web-page-web)).
 
 ## 5. Enable LLM follow-up questions (optional)
 
@@ -245,7 +342,11 @@ evidence.
 
 ```bash
 python3 -m unittest discover -v
+node web/test.js
 ```
+
+The first command runs the Python tests; the second runs the web checker tests
+(see [Run the web tests](#run-the-web-tests)).
 
 The suite covers the checker adapter, evidence operations, simulated LLM tool
 calls, API error handling, and local HTTP integration across all seven example
@@ -272,8 +373,9 @@ screen-reader usability studies are separate from these automated tests.
 For API failures, see the [official error guide](https://developers.openai.com/api/docs/guides/error-codes).
 To continue offline, stop the server and repeat step 3.
 
-The web server is a local prototype bound to `127.0.0.1`; it is not configured
-for public hosting. See [README_AGENT.md](README_AGENT.md) for agent architecture,
+The Python web server is a local prototype bound to `127.0.0.1`; it is not
+configured for public hosting. For the public version, use the web page on
+GitHub Pages. See [README_AGENT.md](README_AGENT.md) for agent architecture,
 data handling, and further limitations.
 
 ## Repository layout
@@ -286,6 +388,12 @@ data handling, and further limitations.
 | `agent_web.py` | Local HTTP server connecting the checker and agent to the UI. |
 | `agent_ui.html`, `static/agent_ui.js` | Accessible web interface and interactions. |
 | `examples/` | Equivalent data formats and descriptions with known findings. |
+| `web/app.html`, `web/checker.js` | Public web page and the JavaScript port of the checker. |
+| `web/build.js`, `web/test.js` | Builds `docs/app/` and `docs/try-extension/`; tests `web/checker.js`. |
+| `web/vendor/` | pdf.js, used only to read PDF pages. |
+| `extension/` | Chrome extension (side panel) and its demo page; see [extension/README.md](extension/README.md). |
+| `server/` | Cloudflare Worker that lets the public page use Claude; see [server/README.md](server/README.md). |
+| `docs/` | GitHub Pages site. `docs/app/` and `docs/try-extension/` are generated by `node web/build.js`. |
 | `docs/constraints.md` | Constraints and checker behavior. |
 | `test_*.py` | Offline unit and HTTP integration tests. |
 | `README_AGENT.md` | Detailed agent documentation. |

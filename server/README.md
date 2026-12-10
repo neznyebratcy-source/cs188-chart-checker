@@ -4,7 +4,14 @@ Lets the public web page (GitHub Pages) use Claude without an account and
 without putting an API key in the page. The key is stored as a secret in the
 Worker and never reaches the browser.
 
-## Set it up (about 10 minutes, free plan is enough)
+## Current setup
+
+The Worker is deployed as `blindata-ai` at `https://blindata-ai.koldubaevamaria.workers.dev`
+(Masha's Cloudflare account), and `web/app.html` points to it through `AI_PROXY_URL`.
+To change the code, edit `worker.js` here and paste it into the Worker's code editor
+in the Cloudflare dashboard (Workers & Pages → blindata-ai → Edit code → Deploy).
+
+## Set it up from scratch (about 10 minutes, free plan is enough)
 
 1. Create a Claude API key at console.anthropic.com → API Keys. In Billing,
    set a monthly spending limit (for example $10): this is the real protection.

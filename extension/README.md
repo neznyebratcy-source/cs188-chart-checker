@@ -4,6 +4,12 @@ Checks a chart's accessible description against the chart's data on the page you
 
 Works in Chrome and Edge (it uses Chrome's side panel). Firefox is not supported yet.
 
+## Try it without installing
+
+<https://ucla-cs188-fall26.github.io/blindata/try-extension/> shows the demo article with this extension's panel in a frame beside it. It uses the same `panel.html`, `panel.js`, `checker.js` and `scan.js`, so it works in any browser, including Firefox with a screen reader. What it cannot show is opening the panel on other websites.
+
+After changing any file here, run `node web/build.js` from the repository root so the preview (`docs/try-extension/`) gets the change.
+
 ## Load it
 
 1. Open `chrome://extensions` and turn on **Developer mode** (top right).
@@ -17,7 +23,7 @@ Works in Chrome and Edge (it uses Chrome's side panel). Firefox is not supported
 2. Click the Blindata toolbar button or press **Alt+Shift+B** (Option+Shift+B on a Mac) to open the side panel.
 3. Press **Scan this page**. Each chart with a description gets a "Check chart N" button, with a note saying where its data came from.
 4. Choose a chart. The page scrolls to it and outlines it, and the results appear in the panel, the same as in the web version.
-5. If no data was found, paste it into the data box and press **Run verification**.
+5. If no data was found, paste it into the data box and press **Check description**.
 
 ## How it finds charts
 
