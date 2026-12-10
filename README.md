@@ -2,19 +2,18 @@
 
 # Blindata: chart description checker and evidence explorer
 
-Blindata helps a blind or low-vision reader compare a chart's text description
-with its underlying data, then investigate the results through an interactive
-agent. The existing checker runs first; the agent explains findings and retrieves
-original data evidence. You can use the entire workflow offline, or enable an
-AI model for natural-language follow-up questions.
+Blindata helps a blind or low-vision reader check a chart's text description
+against the chart's data. A rule-based checker finds the mistakes and gives the
+correct values. Then you can look into each mistake and ask questions about the
+data. The checker never uses AI. AI is used only for your own typed questions
+and for reading values from a chart image or a PDF page.
 
-The project has three front ends that share the same rule-based checker:
+The project has two front ends that share the same checker:
 
 | Front end | Where | AI |
 | --- | --- | --- |
 | **Web page** (`web/`) | Public, no install, no account: <https://ucla-cs188-fall26.github.io/blindata/app/> | Claude, through the team's AI server (`server/`) |
 | **Chrome extension** (`extension/`) | Load unpacked in Chrome or Edge; try it without installing at <https://ucla-cs188-fall26.github.io/blindata/try-extension/> | None |
-| **Python app** (`agent_web.py`), first version | Runs on your computer at `http://127.0.0.1:8765` (sections 1 to 8 below) | Optional OpenAI model |
 
 ## Quick start
 
@@ -60,177 +59,7 @@ On Windows, use `python` in place of `python3`. Open
 the questions without AI and the comparison work without internet. The AI parts
 work too while you are online. Press **Ctrl+C** in the terminal to stop.
 
-### The first version (Python app)
-
-Before the walkthroughs with blind users we built a first version as a Python
-app with a different design, where every finding is a button. It still works
-and shares `checker.py` with the terminal tools and tests. Sections 1 to 8
-below explain how to install and run it. You don't need it for the two
-scenarios above.
-
-## 1. Install the prerequisites
-
-You need:
-
-- **Python 3.9 or newer.** Install from [python.org](https://www.python.org/downloads/).
-- **Git.** Install from [git-scm.com](https://git-scm.com/downloads).
-- A web browser for the web interface.
-- Optional: an OpenAI API key with available quota and access to the configured
-  model, if you want LLM follow-up questions.
-
-Check your installation in a terminal:
-
-```bash
-git --version
-python3 --version
-```
-
-On Windows, use `python` instead of `python3` in every command below. If neither
-command is available, finish installing Python and reopen your terminal.
-
-The Python app uses only the Python standard library. **No pip packages, frontend
-build, or separate agent installation are required.** Node.js is needed only to
-rebuild or test the public web page (see [The web page](#the-web-page-web)).
-
-## 2. Download the entire project
-
-```bash
-git clone https://github.com/ucla-cs188-fall26/blindata.git
-cd blindata
-```
-
-If you already cloned it, open a terminal in that folder and update it:
-
-```bash
-git pull --ff-only
-```
-
-Run all remaining commands from this repository directory. Keep `static/`,
-`agent_ui.html`, and the Python files together.
-
-## 3. Start the Python app offline
-
-Start here to confirm the complete local workflow works without an API key.
-
-On macOS or Linux:
-
-```bash
-export BLINDATA_AGENT_MODE=rules
-python3 agent_web.py
-```
-
-On Windows PowerShell:
-
-```powershell
-$env:BLINDATA_AGENT_MODE = 'rules'
-python agent_web.py
-```
-
-Leave the terminal running and open [http://127.0.0.1:8765](http://127.0.0.1:8765).
-Open this address through the Python server; opening `agent_ui.html` directly
-will not start the backend. Press **Ctrl+C** in the terminal to stop the server.
-
-## 4. Complete an end-to-end example
-
-1. In the web page, select **CSV** as the data format.
-2. Paste the following into **Reference chart data** (the page also includes
-   this sample by default):
-
-   ```csv
-   Month,Sales
-   Jan,100
-   Feb,120
-   Mar,90
-   Apr,150
-   ```
-
-3. Paste this into **Accessible description**:
-
-   ```text
-   Sales peak in March. Sales rise overall.
-   ```
-
-4. Click **Run verification**. The backend loads the data, computes facts, and
-   calls the existing checker's rules. Expect one contradicted peak claim
-   (the actual peak is 150 in April) and one verified overall trend claim
-   (100 in January to 150 in April).
-5. Click a finding button to explore its explanation and evidence. The most
-   recently activated button keeps a gold border.
-6. Enter `compare sales February and March` in **Your question**, then click
-   **Ask**. Expect values of 120 and 90, a change of -30, and a percentage
-   change of -25.0%. The source evidence table shows the original data points.
-7. Try **Show summary**, **Show evidence**, and **Suggested description**.
-   Suggested text is labeled separately from your original description.
-8. Replace the sample with your own data and description, then click
-   **Run verification** again to create a new report and conversation.
-
-In offline mode, use supported commands such as `summary`, `why 1`,
-`show original values for sales`, `compare sales February and March`,
-`maximum sales`, and `corrected description`.
-
-In the Python app, the data must come from the chart's underlying table or
-supported specification; it does not extract values from a chart screenshot or
-image. The web page can read values from a chart image or PDF page with AI
-(see [The web page](#the-web-page-web)).
-
-## 5. Enable LLM follow-up questions in the Python app (optional)
-
-This is only for the Python app. The online web page already has AI and needs
-no key. Create a key in [OpenAI Platform API Keys](https://platform.openai.com/api-keys).
-Set it in the **same terminal that starts the server**. The client reads
-`OPENAI_API_KEY` from the process environment; it does not automatically load a
-`.env` file. See the [official OpenAI quickstart](https://developers.openai.com/api/docs/quickstart).
-
-Stop any running server with **Ctrl+C**, then run the following.
-
-On macOS or Linux:
-
-```bash
-export OPENAI_API_KEY='replace-with-your-api-key'
-export BLINDATA_AGENT_MODE=llm
-export BLINDATA_LLM_MODEL=gpt-6-luna
-python3 agent_web.py
-```
-
-On Windows PowerShell:
-
-```powershell
-$env:OPENAI_API_KEY = 'replace-with-your-api-key'
-$env:BLINDATA_AGENT_MODE = 'llm'
-$env:BLINDATA_LLM_MODEL = 'gpt-6-luna'
-python agent_web.py
-```
-
-These settings apply to the current terminal session. Refresh the page, click
-**Run verification** again, and ask, for example:
-
-- `Why is the peak claim wrong?`
-- `Did sales increase continuously? Show the evidence.`
-- `Compare sales February and March.`
-
-If you previously exported another `BLINDATA_LLM_MODEL`, update it to
-`gpt-6-luna` and restart the server; an environment override takes priority over
-the code default. Luna requests use `reasoning.effort=none` for brief answers
-within the existing output budget. See the [model documentation](https://developers.openai.com/api/docs/models/gpt-6-luna).
-
-The initial checker still runs locally. For follow-up questions, the model
-chooses read-only tools; the server retrieves or computes evidence from the
-same dataset, then returns an explanation and original evidence rows. The
-agent does not change the original checker verdicts.
-
-Never commit your key or put it in browser JavaScript. In LLM mode, questions
-and chart information returned by tools are sent to OpenAI. Use data you are
-permitted to send. If the model is unavailable, the app reports the failure.
-
-| Environment variable | Behavior |
-| --- | --- |
-| `BLINDATA_AGENT_MODE=rules` | Offline commands; no API calls, even if a key is set. |
-| `BLINDATA_AGENT_MODE=llm` | Requires a key for follow-up answers. |
-| `BLINDATA_AGENT_MODE=auto` | Default: uses LLM if a key exists, otherwise offline commands. |
-| `OPENAI_API_KEY` | API key used by the Python backend. |
-| `BLINDATA_LLM_MODEL` | Model name; defaults to `gpt-6-luna`. Must be accessible to your API project. |
-
-## 6. Use the checker and agent in the terminal
+## Use the checker in the terminal
 
 Run the original checker on both built-in descriptions:
 
@@ -251,15 +80,15 @@ python3 interactive_agent.py examples/chart1_data.csv examples/chart1_descriptio
 ```
 
 This prints the checker findings, then accepts questions at the `You:` prompt.
-Use `help` for offline commands and `quit` to exit. It uses the same environment
-variables as the web app, so set `BLINDATA_AGENT_MODE=rules` for offline use or
-configure LLM mode as above. The terminal interface does not require the web server.
+Use `help` for offline commands and `quit` to exit. Set
+`BLINDATA_AGENT_MODE=rules` to keep it offline. The optional OpenAI mode is
+described in [README_AGENT.md](README_AGENT.md).
 
-## 7. Prepare your own input files
+## Prepare your own input files
 
 Supported formats are CSV, TSV, tab-separated or whitespace-aligned pasted text,
 JSON label/series objects, JSON row objects, and supported Vega-Lite specs with
-inline `data.values`. In the web interface, choose **JSON** for a Vega-Lite spec.
+inline `data.values`. On the web page, choose **JSON or Vega-Lite** for a Vega-Lite spec.
 See [examples/README.md](examples/README.md) for sample files in every format.
 
 For CSV or TSV, include a header, put category labels in the first column, and
@@ -278,7 +107,7 @@ number appears among the source values, but does not count that as support or a
 conflict. Model explanations can also be wrong; inspect the original source
 evidence.
 
-## 8. Run the tests
+## Run the tests
 
 ```bash
 python3 -m unittest discover -v
@@ -286,7 +115,8 @@ node web/test.js
 ```
 
 The first command runs the Python tests; the second runs the web checker tests
-(see [Run the web tests](#run-the-web-tests)).
+(see [Run the web tests](#run-the-web-tests)). The Python tests need only Python. The web
+tests need [Node.js](https://nodejs.org/), with no packages.
 
 The suite covers the checker adapter, evidence operations, simulated LLM tool
 calls, API error handling, and local HTTP integration across all seven example
@@ -298,25 +128,11 @@ screen-reader usability studies are separate from these automated tests.
 
 | Problem | What to do |
 | --- | --- |
-| Browser cannot connect | Keep `python3 agent_web.py` running and open `http://127.0.0.1:8765`. Check the terminal for startup errors. |
-| `Address already in use` | Stop the previous server with Ctrl+C in its terminal, then start one instance. |
-| Page still shows old buttons or wording | Refresh the page (hard refresh if necessary), then click **Run verification** again. Restart the server after Python changes. |
-| `LLM mode requires OPENAI_API_KEY` | Set the key in the terminal used to launch Python, then restart the server. |
-| HTTP 401 | Check that the API key is correct, active, and permitted to access the endpoint. |
-| HTTP 429 with `insufficient_quota` or `credit_balance_exhausted` | Check [API billing](https://platform.openai.com/settings/organization/billing/overview) and credits before retrying. |
-| HTTP 429 with a spend or usage limit code | Review the relevant project or organization [limits](https://platform.openai.com/settings/organization/limits). |
-| HTTP 429 with `rate_limit_exceeded` or `slow_down` | Wait before retrying and reduce request frequency. |
-| Model or permission error | Check that the API project can access the model named by `BLINDATA_LLM_MODEL`. |
-| `Session expired` | Click **Run verification** again. Sessions are in memory and disappear on restart or eviction. |
-| Invalid input or request too large | Check the selected format, table headers, and numeric values. The web API accepts request bodies up to 1 MB. |
-
-For API failures, see the [official error guide](https://developers.openai.com/api/docs/guides/error-codes).
-To continue offline, stop the server and repeat step 3.
-
-The Python web server is a local prototype bound to `127.0.0.1`; it is not
-configured for public hosting. For the public version, use the web page on
-GitHub Pages. See [README_AGENT.md](README_AGENT.md) for agent architecture,
-data handling, and further limitations.
+| `python3` not found | On Windows, use `python`. Otherwise install Python 3.9 or newer from [python.org](https://www.python.org/downloads/) and reopen the terminal. |
+| Browser cannot connect to `127.0.0.1:8770` | Keep the `http.server` command running in its terminal, and open `http://127.0.0.1:8770/app/` with `/app/` at the end. |
+| `Address already in use` | Another server uses port 8770. Stop it with Ctrl+C, or use another port, for example `8771`. AI works only on GitHub Pages and port 8770. |
+| The AI part says it is unavailable | The check, **Choose a question** and **Compare two categories** still work without AI. |
+| Page shows old wording | Refresh the page (hard refresh if necessary). |
 
 ## For developers
 
@@ -430,8 +246,8 @@ of minutes at <https://ucla-cs188-fall26.github.io/blindata/>.
 | `checker.py` | Original data loading, facts, constraint checks, and report CLI. |
 | `interactive_agent.py` | Checker adapter, local evidence operations, and interactive CLI. |
 | `llm_agent.py` | Responses API client and read-only tool orchestration. |
-| `agent_web.py` | Local HTTP server connecting the checker and agent to the UI. |
-| `agent_ui.html`, `static/agent_ui.js` | Accessible web interface and interactions. |
+| `agent_web.py` | First version: a local Python web app (not needed for the web page). |
+| `agent_ui.html`, `static/agent_ui.js` | The first version's interface. |
 | `examples/` | Equivalent data formats and descriptions with known findings. |
 | `web/app.html`, `web/checker.js` | Public web page and the JavaScript port of the checker. |
 | `web/build.js`, `web/test.js` | Builds `docs/app/` and `docs/try-extension/`; tests `web/checker.js`. |
@@ -441,4 +257,4 @@ of minutes at <https://ucla-cs188-fall26.github.io/blindata/>.
 | `docs/` | GitHub Pages site. `docs/app/` and `docs/try-extension/` are generated by `node web/build.js`. |
 | `docs/constraints.md` | Constraints and checker behavior. |
 | `test_*.py` | Offline unit and HTTP integration tests. |
-| `README_AGENT.md` | Detailed agent documentation. |
+| `README_AGENT.md` | Documentation of the Python agent and the first version. |
