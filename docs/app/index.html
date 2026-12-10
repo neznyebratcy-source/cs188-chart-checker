@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blindata — Chart Description Checker</title>
+  <style>
+    body {font: 1rem/1.55 system-ui, -apple-system, sans-serif; max-width: 56rem; margin: 2rem auto; padding: 0 1rem; color: #202020; background: #fff}
+    h1 {font-size: 1.8rem; line-height: 1.2}
+    h2 {font-size: 1.4rem; margin-top: 2.5rem; border-top: 2px solid #202020; padding-top: 1rem}
+    h3 {font-size: 1.15rem; margin-top: 1.75rem}
+    h4 {font-size: 1rem; margin: 1.25rem 0 .25rem}
+    label {display: block; font-weight: 650; margin: 1rem 0 .35rem}
+    input, select, textarea, button {font: inherit}
+    input, select, textarea {box-sizing: border-box; width: 100%; border: 2px solid #555; border-radius: .25rem; padding: .5rem}
+    input[type=file] {border-style: dashed}
+    input:disabled, button:disabled {opacity: .55; cursor: not-allowed}
+    button {cursor: pointer; background: #1249a6; color: #fff; border: 2px solid #1249a6; border-radius: .25rem; padding: .45rem .9rem; margin: .6rem 0; min-height: 44px; display: block}
+    button.is-last-activated {border-color: #ffbf47; box-shadow: 0 0 0 2px #202020}
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px; box-shadow: 0 0 0 2px #202020}
+    h2:focus {outline: none}
+    .note {color: #444}
+    .tag {font-size: .8rem; font-weight: 700; padding: 0 .35rem; border: 1px solid currentColor; border-radius: .2rem; margin-left: .35rem; vertical-align: .1em}
+    .tag.ai {color: #6b2a8c}
+    .tag.noai {color: #1d6b37}
+    /* Information boxes use a side bar, never a full border, so they never look like buttons. */
+    .info {border-left: 6px solid #202020; padding: .4rem 0 .4rem 1rem; margin: 1rem 0}
+    .info.bad {border-color: #a3260d}
+    .info.good {border-color: #1d6b37}
+    .info.ai {border-color: #6b2a8c}
+    .finding {border-left: 4px solid #888; padding: .1rem 0 .1rem 1rem; margin: 1rem 0}
+    .finding.contradicted {border-color: #a3260d}
+    .finding.verified {border-color: #1d6b37}
+    .finding.ai {border-color: #6b2a8c}
+    .finding p {margin: .3rem 0; white-space: pre-wrap; overflow-wrap: anywhere}
+    .truth {font-weight: 650}
+    dl dt {font-weight: 700; margin-top: .6rem}
+    dl dd {margin: 0 0 0 1rem}
+    .output {white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f5f7; padding: 1rem; border-radius: .25rem}
+    table {border-collapse: collapse; width: 100%; margin: 1rem 0}
+    th, td {border: 1px solid #777; padding: .5rem; text-align: left}
+    td.num, th.num {text-align: right; font-variant-numeric: tabular-nums}
+    td.hit {background: #fff3d6; font-weight: 700; box-shadow: inset 0 0 0 2px #202020}
+    .scroll {overflow-x: auto}
+    .chart {width: 100%; height: 240px; display: block; margin-top: .5rem}
+    .chart text {font: .8rem system-ui, sans-serif; fill: #444}
+    .key {display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .25rem 0 0; padding: 0; list-style: none}
+    .key span {display: inline-block; width: .8rem; height: .8rem; margin-right: .4rem; vertical-align: -1px; border: 1px solid #202020}
+    .sr-only {position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap}
+    [hidden] {display: none !important}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Blindata: check a chart description against the chart's data</h1>
+    <p>Give Blindata a chart's data and its text description. It tells you which statements in the description agree with the numbers, which ones are wrong, and what the correct values are.</p>
+    <div class="info">
+      <p><strong>The check never uses AI.</strong> Results, the accurate description and the question list come from fixed rules applied to the numbers.</p>
+      <p><strong>AI is used in only two places, both marked "AI":</strong> reading data from a chart image or PDF page, and answering your own typed questions. Only then are the data, the description and any image sent to Claude, an AI model, and AI answers can be wrong.</p>
+    </div>
+
+    <section aria-labelledby="howto-title">
+      <h2 id="howto-title">How to use this page</h2>
+      <ol>
+        <li>In section 1, choose an example, or paste the chart's data and the description you want to check. If you only have a picture of the chart or a PDF, use "No data? Read it from a chart image or PDF".</li>
+        <li>Press the <strong>Check description</strong> button at the end of section 1.</li>
+        <li>You hear a short verdict, and your focus moves to section 2, Results. It lists every mistake with the correct value from the data.</li>
+        <li>Read on through sections 3 to 5. Everything is already shown; nothing needs to be opened.</li>
+      </ol>
+      <h3>Where everything is</h3>
+      <p>Each section starts with a level 2 heading, so you can jump between sections with your screen reader's heading key.</p>
+      <ul>
+        <li><strong>1. Enter the chart data and description:</strong> example menu, data format, data file, data box, description box, reading data from an image or PDF, and the Check description button.</li>
+        <li><strong>2. Results:</strong> the verdict, a Copy all results button, then the findings grouped by type, each finding under a level 4 heading.</li>
+        <li><strong>3. Accurate description:</strong> a correct description written from the data.</li>
+        <li><strong>4. Ask about the data:</strong> type a question for the AI, pick a question from a list, or compare two categories. The answer appears right under the question, under an "Answer" heading, and is also kept in "All questions and answers".</li>
+        <li><strong>5. Source data:</strong> the data table, then a text description of the bar chart.</li>
+      </ul>
+      <h3>Where AI is used and where it is not</h3>
+      <ul>
+        <li><span class="tag noai"><span class="sr-only">(</span>No AI<span class="sr-only">)</span></span> Check description, Results, Accurate description, Choose a question, Compare two categories, Source data.</li>
+        <li><span class="tag ai"><span class="sr-only">(uses </span>AI<span class="sr-only">)</span></span> "No data? Read it from a chart image or PDF" in section 1: Claude reads the values from the picture. They are estimates, so check them in the data box.</li>
+        <li><span class="tag ai"><span class="sr-only">(uses </span>AI<span class="sr-only">)</span></span> "Ask the AI a question" in section 4: Claude answers using the data, the description and the results.</li>
+        <li>AI is only switched on in some versions of this page. When it is off, the AI parts say so and everything marked No AI still works.</li>
+      </ul>
+      <h3>What the result types mean</h3>
+      <dl>
+        <dt>Mistakes</dt><dd>The description says something the numbers prove wrong, for example the wrong peak month. Each mistake gives the correct value.</dd>
+        <dt>Correct statements</dt><dd>The statement matches the numbers.</dd>
+        <dt>Cannot be checked</dt><dd>The numbers cannot prove or disprove it, for example a reason ("because of a campaign"), a prediction, or an opinion. This is not an error.</dd>
+        <dt>Missing from the description</dt><dd>Something important in the data, such as a whole data series, is never mentioned.</dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="input-title">
+      <h2 id="input-title">1. Enter the chart data and description</h2>
+      <form id="verify-form" novalidate>
+        <label for="example">Start from an example</label>
+        <select id="example">
+          <option value="wrong">Fruit sales, description with mistakes</option>
+          <option value="correct">Fruit sales, accurate description</option>
+          <option value="readme">Monthly sales, short description</option>
+          <option value="vega">Fruit sales as a Vega-Lite chart spec</option>
+          <option value="blank">Blank: enter my own</option>
+        </select>
+        <p id="example-status" class="note" role="status"></p>
+        <label for="format">Data format</label>
+        <select id="format" name="format">
+          <option value="csv">CSV, comma separated</option>
+          <option value="tsv">TSV, tab separated</option>
+          <option value="json">JSON or Vega-Lite</option>
+          <option value="txt">Table copied from a spreadsheet</option>
+        </select>
+        <label for="file">Or open a data file</label>
+        <input id="file" type="file" accept=".csv,.tsv,.txt,.json" aria-describedby="file-note">
+        <p id="file-note" class="note">Opening a file fills in the data box and picks its format.</p>
+        <label for="data">Chart data</label>
+        <textarea id="data" name="data" rows="7" required aria-describedby="data-note"></textarea>
+        <p id="data-note" class="note">The first row names the columns, for example: month, apples, oranges. Each next row is one category with its numbers.</p>
+        <label for="description">Description to check</label>
+        <textarea id="description" name="description" rows="4" required></textarea>
+
+        <h3>No data? Read it from a chart image or PDF <span class="tag ai"><span class="sr-only">(uses </span>AI<span class="sr-only">)</span></span></h3>
+        <p class="note">Most charts come only as a picture. Claude can read the values from a chart image or one page of a PDF and fill in the data box. The values are estimates, so listen to the data box before checking.</p>
+        <p id="vision-off" class="note" hidden>Reading images needs AI, which is not switched on in this version of the page.</p>
+        <div id="vision-controls">
+          <label for="chart-file">Chart image or PDF</label>
+          <input id="chart-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf">
+          <div id="page-row" hidden>
+            <label for="pdf-page">PDF page number</label>
+            <input id="pdf-page" type="number" min="1" value="1" inputmode="numeric" aria-describedby="pdf-pages">
+            <p id="pdf-pages" class="note"></p>
+          </div>
+          <button id="vision-button" type="button">Read the data with AI</button>
+          <p id="vision-status" class="note" role="status" aria-live="polite"></p>
+        </div>
+
+        <button type="submit">Check description</button>
+      </form>
+      <p id="check-status" class="sr-only" role="status" aria-live="polite"></p>
+      <p id="error" role="alert"></p>
+    </section>
+
+    <div id="explorer" hidden>
+      <section aria-labelledby="results-title">
+        <h2 id="results-title" tabindex="-1">2. Results</h2>
+        <p id="verdict" class="info"></p>
+        <p id="ai-data-note" class="info ai" hidden>The data was read from an image by AI. If a result looks wrong, the AI may have misread a value: compare with the data box in section 1.</p>
+        <p class="note">Finding no mistakes does not prove a description is complete. The checker looks at peaks, lowest points, overall trends, numbers, units and missing data series.</p>
+        <button id="copy-all-button" type="button">Copy all results</button>
+        <p id="copy-all-status" class="note" role="status" aria-live="polite"></p>
+        <div id="findings"></div>
+      </section>
+
+      <section aria-labelledby="accurate-title">
+        <h2 id="accurate-title">3. Accurate description</h2>
+        <p class="note">Written by Blindata from the data, without AI: the overall change, highest and lowest value of each series. It is not your original description. Copy all results includes it.</p>
+        <p id="accurate" class="output"></p>
+      </section>
+
+      <section aria-labelledby="ask-title">
+        <h2 id="ask-title">4. Ask about the data</h2>
+        <h3>Ask the AI a question <span class="tag ai"><span class="sr-only">(uses </span>AI<span class="sr-only">)</span></span></h3>
+        <p id="ai-off" class="note">Checking whether AI is available…</p>
+        <form id="ai-form">
+          <label for="ai-question">Your question</label>
+          <input id="ai-question" type="text" autocomplete="off" aria-describedby="ai-note" disabled>
+          <p id="ai-note" class="note">Ask anything about this chart, for example: what happened between March and April? Claude sees the data, the description and the results. Answers can be wrong.</p>
+          <button id="ai-ask" type="submit" disabled>Ask the AI</button>
+          <button id="ai-stop" type="button" hidden>Stop the answer</button>
+        </form>
+        <div id="ai-answer" class="finding" hidden>
+          <h4>Answer</h4>
+          <p></p>
+        </div>
+        <h3>Choose a question <span class="tag noai"><span class="sr-only">(</span>No AI<span class="sr-only">)</span></span></h3>
+        <form id="preset-form">
+          <label for="preset">Question</label>
+          <select id="preset"></select>
+          <button type="submit">Ask</button>
+        </form>
+        <div id="preset-answer" class="finding" hidden>
+          <h4>Answer</h4>
+          <p></p>
+        </div>
+        <h3>Compare two categories <span class="tag noai"><span class="sr-only">(</span>No AI<span class="sr-only">)</span></span></h3>
+        <form id="compare-form">
+          <label for="compare-a">First</label>
+          <select id="compare-a"></select>
+          <label for="compare-b">Second</label>
+          <select id="compare-b"></select>
+          <button type="submit">Compare</button>
+        </form>
+        <div id="compare-answer" class="finding" hidden>
+          <h4>Answer</h4>
+          <p></p>
+        </div>
+        <h3>All questions and answers</h3>
+        <p class="note">Every answer also appears right under the question you used. This list keeps all of them, newest first, each question as a level 4 heading.</p>
+        <p id="answer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+        <div id="history"></div>
+        <button id="copy-response-button" type="button">Copy latest answer</button>
+        <p id="copy-response-status" class="note" role="status" aria-live="polite"></p>
+      </section>
+
+      <section aria-labelledby="data-title">
+        <h2 id="data-title">5. Source data</h2>
+        <p class="note">Values used in the latest answer are marked in the table and the chart.</p>
+        <h3>Data table</h3>
+        <div class="scroll"><table id="data-table"></table></div>
+        <h3>Bar chart</h3>
+        <p id="chart-label"></p>
+        <svg id="chart" class="chart" aria-hidden="true" focusable="false"></svg>
+        <ul id="chart-key" class="key" aria-hidden="true"></ul>
+      </section>
+    </div>
+  </main>
+  <script>/*
+ * checker and offline evidence agent, ported from checker.py and
+ * interactive_agent.py (ucla-cs188-fall26/blindata) to run in the browser.
+ * Rule-based and deterministic; no network access.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Blindata = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const DEFAULT_UNIT = 'units';
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&');
+  const re = (src, flags) => new RegExp(src, flags || '');
+  const search = (src, text) => re(src).test(text);
+  const findAll = (src, text) => [...text.matchAll(re(src, 'g'))];
+
+  // Python's "{:g}" formatting.
+  function fmt(x) {
+    if (!isFinite(x)) return String(x);
+    if (x === 0) return '0';
+    const exp = Math.floor(Math.log10(Math.abs(Number(x.toPrecision(6)))));
+    if (exp < -4 || exp >= 6) {
+      let [m, e] = x.toExponential(5).split('e');
+      if (m.includes('.')) m = m.replace(/\.?0+$/, '');
+      const sign = e[0] === '-' ? '-' : '+';
+      let d = e.replace(/^[+-]/, '');
+      if (d.length < 2) d = '0' + d;
+      return m + 'e' + sign + d;
+    }
+    let s = x.toFixed(Math.max(0, 5 - exp));
+    if (s.includes('.')) s = s.replace(/\.?0+$/, '');
+    return s;
+  }
+
+  // ------------------------------------------------------------------
+  // 1. Data loading: every format ends up as {labels, series, unit}
+  // ------------------------------------------------------------------
+  function toNumber(cell) {
+    if (typeof cell === 'number') {
+      if (!isFinite(cell)) throw new Error(`could not convert ${cell} to a number`);
+      return cell;
+    }
+    const s = String(cell ?? '').trim().replace(/,/g, '');
+    if (!/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(s)) {
+      throw new Error(`could not convert "${String(cell ?? '').trim()}" to a number`);
+    }
+    return Number(s);
+  }
+  function isNumber(cell) {
+    try { toNumber(cell); return true; } catch (e) { return false; }
+  }
+
+  function parseDelimited(text, delim) {
+    const rows = []; let row = []; let field = ''; let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+        } else field += c;
+      } else if (c === '"' && field === '') quoted = true;
+      else if (c === delim) { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = '';
+      } else field += c;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function fromTable(rows) {
+    rows = rows.filter((r) => r.some((c) => String(c).trim()));
+    if (rows.length < 2) throw new Error('the table needs a header row and at least one data row');
+    const header = rows[0].map((h) => String(h).trim());
+    if (header.length < 2) throw new Error('the table needs a label column and at least one series column');
+    const body = rows.slice(1);
+    const labels = body.map((r) => String(r[0]).trim());
+    const series = {};
+    header.forEach((name, i) => {
+      if (i === 0) return;
+      series[name] = body.map((r, k) => {
+        if (r[i] === undefined) throw new Error(`row ${k + 2} has no value for "${name}"`);
+        return toNumber(r[i]);
+      });
+    });
+    return { labels, series, unit: null };
+  }
+
+  function fromRowObjects(rows, labelKey) {
+    if (!rows.length) throw new Error('the list of rows is empty');
+    const keys = Object.keys(rows[0]);
+    if (labelKey == null) labelKey = keys.find((k) => !isNumber(rows[0][k])) ?? keys[0];
+    const labels = rows.map((r) => String(r[labelKey]));
+    const series = {};
+    for (const k of keys) {
+      if (k !== labelKey && isNumber(rows[0][k])) series[k] = rows.map((r) => toNumber(r[k]));
+    }
+    return { labels, series, unit: null };
+  }
+
+  function fromVegaLite(spec) {
+    const values = spec.data.values;
+    const enc = spec.encoding || {};
+    const x = (enc.x || {}).field, y = (enc.y || {}).field, color = (enc.color || {}).field;
+    const yEnc = enc.y || {};
+    const unit = yEnc.title || (yEnc.axis || {}).title || null;
+    if (x && y && color) {
+      const labels = [], bySeries = {};
+      for (const row of values) {
+        const label = String(row[x]), name = String(row[color]);
+        if (!labels.includes(label)) labels.push(label);
+        (bySeries[name] = bySeries[name] || {})[label] = toNumber(row[y]);
+      }
+      const series = {};
+      for (const [name, d] of Object.entries(bySeries)) {
+        series[name] = labels.map((l) => {
+          if (!(l in d)) throw new Error(`series "${name}" has no value for "${l}"`);
+          return d[l];
+        });
+      }
+      return { labels, series, unit };
+    }
+    if (x && y) {
+      return { labels: values.map((r) => String(r[x])), series: { [y]: values.map((r) => toNumber(r[y])) }, unit };
+    }
+    const out = fromRowObjects(values, x);
+    out.unit = unit;
+    return out;
+  }
+
+  function fromJson(obj) {
+    if (Array.isArray(obj)) return fromRowObjects(obj);
+    if (obj && typeof obj === 'object' && 'labels' in obj && 'series' in obj) {
+      const unit = obj.unit || obj.y_title || null;
+      const series = {};
+      for (const [k, vals] of Object.entries(obj.series)) series[k] = vals.map(toNumber);
+      return { labels: obj.labels.map(String), series, unit };
+    }
+    if (obj && typeof obj === 'object' && obj.data && typeof obj.data === 'object' && 'values' in obj.data) {
+      return fromVegaLite(obj);
+    }
+    throw new Error('unrecognized JSON shape: expected {labels, series}, a list of row objects, or a Vega-Lite spec');
+  }
+
+  function fromPastedText(text) {
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    if (lines.some((l) => l.includes('\t'))) return fromTable(lines.map((l) => l.split('\t')));
+    let rows = lines.map((l) => l.trim().split(/\s{2,}/));
+    if (rows[0].length < 2 || rows.some((r) => r.length !== rows[0].length)) {
+      rows = lines.map((l) => l.trim().split(/\s+/));
+    }
+    return fromTable(rows);
+  }
+
+  function sniff(text) {
+    const trimmed = text.replace(/^\s+/, '');
+    if (trimmed[0] === '{' || trimmed[0] === '[') return fromJson(JSON.parse(text));
+    const first = trimmed.split(/\r?\n/)[0];
+    if (!first.includes('\t') && first.includes(',') && !first.includes('  ')) {
+      return fromTable(parseDelimited(text, ','));
+    }
+    return fromPastedText(text);
+  }
+
+  // format: 'csv' | 'tsv' | 'json' | 'txt' (txt = detect from content)
+  function load(text, format) {
+    text = text.replace(/^\uFEFF/, '');
+    if (!text.trim()) throw new Error('no data was provided');
+    let out;
+    if (format === 'csv') out = fromTable(parseDelimited(text, ','));
+    else if (format === 'tsv') out = fromTable(parseDelimited(text, '\t'));
+    else if (format === 'json') {
+      let parsed;
+      try { parsed = JSON.parse(text); } catch (e) { throw new Error('the JSON could not be read: ' + e.message); }
+      out = fromJson(parsed);
+    } else out = sniff(text);
+    const series = {};
+    for (const [name, vals] of Object.entries(out.series)) series[name.trim().toLowerCase()] = vals;
+    const labels = out.labels.map((l) => l.trim());
+    if (!labels.length || !Object.keys(series).length) {
+      throw new Error('at least one data row and one numeric series are required');
+    }
+    for (const [name, vals] of Object.entries(series)) {
+      if (vals.length !== labels.length) throw new Error(`series "${name}" does not have a value for every category`);
+    }
+    return { labels, series, unit: out.unit ? String(out.unit).trim().toLowerCase() : null };
+  }
+
+  // ------------------------------------------------------------------
+  // 2. Ground-truth facts and the checks
+  // ------------------------------------------------------------------
+  function facts(labels, series) {
+    const out = {};
+    for (const [name, vals] of Object.entries(series)) {
+      const first = vals[0], last = vals[vals.length - 1];
+      const trend = last > first ? 'rises' : last < first ? 'falls' : 'flat';
+      const mx = Math.max(...vals), mn = Math.min(...vals);
+      out[name] = { start: first, end: last, trend, max: [mx, labels[vals.indexOf(mx)]],
+                    min: [mn, labels[vals.indexOf(mn)]], values: new Set(vals) };
+    }
+    return out;
+  }
+
+  const UNIT_WORDS = ['kilogram', 'gram', 'pound', 'ton', 'liter', 'litre', 'dollar', 'euro', 'percent', 'unit'];
+
+  const UNVERIFIABLE_CUES = {
+    'a causal claim': [String.raw`\bcaused?\b`, String.raw`\bcauses\b`, String.raw`\bled to\b`, String.raw`\bleads? to\b`,
+      String.raw`\bbecause\b`, String.raw`\bdue to\b`, String.raw`\bresult(?:ed|s)? in\b`,
+      String.raw`\bas a result\b`, String.raw`\bthanks to\b`, String.raw`\bdriven by\b`],
+    'a prediction': [String.raw`\bwill\b`, String.raw`\b(?:is|are) expected to\b`, String.raw`\blikely to\b`,
+      String.raw`\bgoing to\b`, String.raw`\bforecast\w*\b`, String.raw`\bpredict\w*\b`],
+    'an opinion or judgment': [String.raw`\bimpressive\w*\b`, String.raw`\bdramatic\w*\b`, String.raw`\bremarkabl\w*\b`,
+      String.raw`\bsignificant\w*\b`, String.raw`\bdisappointing\w*\b`, String.raw`\bsurprising\w*\b`,
+      String.raw`\bamazing\w*\b`, String.raw`\bstunning\w*\b`, String.raw`\bexcellent\b`, String.raw`\bpoor\b`,
+      String.raw`\bworrying\b`],
+  };
+
+  function findCue(sentence) {
+    for (const [kind, patterns] of Object.entries(UNVERIFIABLE_CUES)) {
+      for (const p of patterns) {
+        const m = sentence.match(re(p));
+        if (m) return [kind, m[0]];
+      }
+    }
+    return null;
+  }
+
+  const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august',
+    'september', 'october', 'november', 'december'];
+  const MONTH_ALIASES = {};
+  for (const full of MONTH_NAMES) { MONTH_ALIASES[full] = full; MONTH_ALIASES[full.slice(0, 3)] = full; }
+  MONTH_ALIASES.sept = 'september';
+
+  const NUMBER = String.raw`(?<![\w.])[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?!\w|\.\d)`;
+  const MAX_CUE = String.raw`\b(?:peaks?|peaked|peaking|max|maximum|maxima|highest|largest|greatest|biggest|high point|record high|all-time high|top value|(?:reach(?:es|ed)?|hits?|hit) (?:a |its |the )?high)\b`;
+  const MIN_CUE = String.raw`\b(?:min|minimum|minima|lowest|smallest|fewest|troughs?|bottoms?(?:ed)? out|low point|record low|all-time low|(?:reach(?:es|ed)?|hits?|hit) (?:a |its |the )?low)\b`;
+  const TREND_CUES = {
+    rises: String.raw`\b(?:ris(?:e[sd]?|ing)|rose|increas(?:e[sd]?|ing)|grow[sn]?|grew|growing|climb(?:s|ed|ing)?|went up|go(?:es|ing)? up|upward(?:s)?|uptrend)\b`,
+    falls: String.raw`\b(?:falls?|fell|fallen|falling|decreas(?:e[sd]?|ing)|declin(?:e[sd]?|ing)|drop(?:s|ped|ping)?|dip(?:s|ped|ping)?|shrink(?:s|ing)?|shrank|shrunk|went down|go(?:es|ing)? down|downward(?:s)?|downtrend)\b`,
+    flat: String.raw`\b(?:flat|stable|constant|unchanged|steady|no change|did not change|does not change|do not change|remain(?:s|ed)? (?:the same|level))\b`,
+  };
+
+  const wordPattern = (value) => String.raw`(?<!\w)` + esc(value) + String.raw`(?!\w)`;
+
+  function labelMentions(text, labels) {
+    const found = new Map();
+    labels.forEach((label, index) => {
+      const canonical = MONTH_ALIASES[label.toLowerCase().replace(/\.+$/, '')];
+      const aliases = new Set([label.toLowerCase()]);
+      if (canonical) for (const [a, full] of Object.entries(MONTH_ALIASES)) if (full === canonical) aliases.add(a);
+      for (const alias of aliases) {
+        for (const m of findAll(wordPattern(alias), text)) {
+          const key = `${m.index},${m.index + m[0].length},${index}`;
+          found.set(key, [m.index, m.index + m[0].length, index]);
+        }
+      }
+    });
+    return [...found.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  }
+
+  function* claimClauses(text, labels, series) {
+    const byLen = (a, b) => b.length - a.length;
+    const names = Object.keys(series).sort(byLen).map(esc).join('|');
+    const aliases = new Set([...labels.map((l) => l.toLowerCase()), ...Object.keys(MONTH_ALIASES)]);
+    const categories = [...aliases].sort(byLen).map(esc).join('|');
+    const separator = re(String.raw`\b(?:but|while|whereas)\b|\band\b(?!\s+(?:` + categories + String.raw`)\b)` +
+      String.raw`|\bwith\b(?=\s*(?:` + names + String.raw`)\b)` +
+      String.raw`|,\s*with\s+(?:a|an)\s+|,(?=\s*(?:` + names + String.raw`|highest|lowest|maximum|minimum|peak|trough)\b)`);
+    const sentences = text.toLowerCase().split(/(?<!\d)\.(?!\d)|(?<=\d)\.(?=\s|$)|[!?;\n]/);
+    for (const sentence of sentences) {
+      let previous = [], pending = [];
+      for (const clause of sentence.split(separator)) {
+        const explicit = Object.keys(series).filter((n) => search(wordPattern(n), clause));
+        if (Object.prototype.hasOwnProperty.call(series, clause.trim())) {
+          for (const n of explicit) if (!pending.includes(n)) pending.push(n);
+          previous = pending.slice();
+          continue;
+        }
+        let subjects = explicit.length ? explicit : previous;
+        if (explicit.length && pending.length) subjects = [...new Set([...pending, ...explicit])];
+        pending = [];
+        if (explicit.length) previous = subjects;
+        if (subjects.length) yield [clause.trim(), subjects];
+      }
+    }
+  }
+
+  const isNegated = (text) => /\b(?:not|never)\b|n['’]t\b/.test(text);
+
+  function checkLanguage(text, labels, series, f, verified, contradicted, unverifiable) {
+    for (const [clause, subjects] of claimClauses(text, labels, series)) {
+      if (!clause) continue;
+      if (/\b(?:will|would|could|might|if|expected|forecast\w*|predict\w*)\b/.test(clause)) {
+        if (!findCue(clause)) unverifiable.push(`The hypothetical claim "${clause}" cannot be confirmed from the data alone.`);
+        continue;
+      }
+      if (/\b(?:highest|lowest|largest|smallest|greatest|biggest|maximum|minimum)\s+(?:increase|decrease|rise|fall|growth|drop|change)\b|\b(?:increased|decreased|rose|fell|grew|dropped)\s+(?:the\s+)?(?:most|least)\b/.test(clause)) {
+        unverifiable.push(`Change: comparing the size of changes in "${clause}" is not supported by this rule.`);
+        continue;
+      }
+      const extrema = [...findAll(MAX_CUE, clause).map((m) => [m, 'max']), ...findAll(MIN_CUE, clause).map((m) => [m, 'min'])]
+        .sort((a, b) => a[0].index - b[0].index);
+      if (subjects.length > 1 && extrema.length > 1) {
+        unverifiable.push(`Extremum: cannot assign the claims in "${clause}" to individual series. State each series claim separately.`);
+        continue;
+      }
+      extrema.forEach(([cue, kind], i) => {
+        const cueEnd = cue.index + cue[0].length;
+        const tail = clause.slice(cueEnd);
+        if (/^\s+(?:increase|decrease|rise|fall|growth|drop|change)\b/.test(tail)) return;
+        const end = i + 1 < extrema.length ? extrema[i + 1][0].index : clause.length;
+        let context = clause.slice(cueEnd, end);
+        let mentions = labelMentions(context, labels);
+        if (!mentions.length && extrema.length === 1) { context = clause; mentions = labelMentions(context, labels); }
+        const indices = new Set(mentions.map((m) => m[2]));
+        const numbers = findAll(NUMBER, context)
+          .filter((m) => !mentions.some(([s, e]) => s <= m.index && m.index < e))
+          .map((m) => toNumber(m[0]));
+        if ((indices.size > 1 && !/\band\b/.test(context)) || new Set(numbers).size > 1 || !(indices.size || numbers.length)) {
+          unverifiable.push(`Extremum: cannot identify a single category or value for "${clause}". State one maximum or minimum claim per clause.`);
+          return;
+        }
+        for (const name of subjects) {
+          const vals = series[name];
+          const extreme = f[name][kind][0];
+          const winners = labels.filter((_, j) => vals[j] === extreme);
+          let matches = (!indices.size || [...indices].every((j) => vals[j] === extreme)) &&
+            (!numbers.length || Math.abs(numbers[0] - extreme) <= 1e-9);
+          if (/\b(?:only|sole|unique|uniquely)\b/.test(clause) && winners.length > 1) matches = false;
+          const negated = isNegated(clause.slice(0, cueEnd)) || /^\s+(?:is |was )?not\b/.test(tail);
+          const agrees = negated ? !matches : matches;
+          const [heading, noun] = kind === 'max' ? ['Peak', 'maximum'] : ['Minimum', 'minimum'];
+          const statement = `${heading}: the ${noun} claim for ${name}`;
+          if (agrees) verified.push(`${statement} matches the data. The ${noun} is ${fmt(extreme)} at ${winners.join(', ')}.`);
+          else contradicted.push(`${statement} conflicts with the data. The real ${noun} is ${fmt(extreme)} at ${winners.join(', ')}.`);
+        }
+      });
+      if (extrema.length) continue;
+
+      let trends = [];
+      for (const [direction, pattern] of Object.entries(TREND_CUES)) {
+        for (const m of findAll(pattern, clause)) trends.push([direction, m]);
+      }
+      const directional = trends.filter(([d]) => d !== 'flat');
+      if (directional.length) trends = directional;
+      if (!trends.length) continue;
+      if (new Set(trends.map(([d]) => d)).size !== 1) {
+        unverifiable.push(`Trend: cannot isolate one trend claim in "${clause}".`);
+        continue;
+      }
+      const [claimed, cue] = trends[0];
+      for (const name of subjects) {
+        const vals = series[name];
+        const categoryIndices = [...new Set(labelMentions(clause, labels).map((m) => m[2]))];
+        const ranged = /\bfrom\b.*\bto\b|\bbetween\b.*\band\b/.test(clause);
+        let start = 0, end = vals.length - 1;
+        if (ranged && categoryIndices.length === 2) [start, end] = categoryIndices;
+        else if (categoryIndices.length === 1 && /\b(?:in|at|during)\b/.test(clause)) {
+          end = categoryIndices[0];
+          if (end === 0) {
+            unverifiable.push(`Trend: no preceding category is available for ${name} at ${labels[end]}.`);
+            continue;
+          }
+          start = end - 1;
+        } else if (categoryIndices.length) {
+          unverifiable.push(`Trend: cannot resolve the range for ${name} in "${clause}". Use "from <category> to <category>" for a local trend.`);
+          continue;
+        }
+        const step = end >= start ? 1 : -1;
+        const selected = [];
+        for (let j = start; j !== end + step; j += step) selected.push(vals[j]);
+        const a = selected[0], b = selected[selected.length - 1];
+        const real = b > a ? 'rises' : b < a ? 'falls' : 'flat';
+        let continuous = /\b(?:steadily|steady|continuously|consistently|monotonically|throughout)\b|\bevery\s+(?:month|quarter|year|interval)\b/.test(clause);
+        if (claimed === 'flat' && !/\boverall\b/.test(clause)) continuous = true;
+        let agrees = real === claimed;
+        if (continuous) {
+          const diffs = selected.slice(1).map((v, k) => v - selected[k]);
+          agrees = diffs.length > 0 && diffs.every((d) => claimed === 'rises' ? d > 0 : claimed === 'falls' ? d < 0 : d === 0);
+        }
+        if (isNegated(clause.slice(0, cue.index + cue[0].length)) && !/^(?:no change|(?:did|does|do) not change)$/.test(cue[0])) {
+          agrees = !agrees;
+        }
+        let detail = `From ${labels[start]} to ${labels[end]}, the value goes from ${fmt(a)} to ${fmt(b)}.`;
+        if (continuous) detail += ' Each change from one point to the next was checked.';
+        const message = `Trend: the claim for ${name} ` + (agrees ? 'matches' : 'conflicts with') + ` the data. ${detail}`;
+        (agrees ? verified : contradicted).push(message);
+      }
+    }
+  }
+
+  function check(text, labels, series, f, unit) {
+    const low = text.toLowerCase();
+    const verified = [], contradicted = [], unverifiable = [], missing = [], numberNotes = [];
+
+    const chartUnits = UNIT_WORDS.filter((w) => search(String.raw`\b` + w, unit));
+    if (chartUnits.length) {
+      for (const w of UNIT_WORDS) {
+        const m = low.match(re(String.raw`\b` + w + String.raw`s?\b`));
+        if (!m) continue;
+        if (chartUnits.includes(w)) verified.push(`Units: the description says ${m[0]}, which matches the chart unit, ${unit}.`);
+        else contradicted.push(`Units: the description says ${m[0]}, but the chart unit is ${unit}.`);
+      }
+    }
+
+    checkLanguage(text, labels, series, f, verified, contradicted, unverifiable);
+
+    const allvals = new Set();
+    for (const s of Object.values(f)) for (const v of s.values) allvals.add(v);
+    const seen = [];
+    for (const m of findAll(NUMBER, text)) {
+      const num = m[0];
+      if (seen.includes(num)) continue;
+      seen.push(num);
+      if (allvals.has(toNumber(num))) {
+        numberNotes.push(`The number ${num} appears among the source values. This only records presence; it does not establish that the description uses it correctly.`);
+      } else {
+        numberNotes.push(`The number ${num} was not found among the source values. Without matching it to a series, category, or transformation, this alone does not establish an error.`);
+      }
+    }
+
+    for (let sent of text.split(/(?<=[.!?])\s+|\n/)) {
+      sent = sent.trim();
+      if (!sent) continue;
+      const cue = findCue(sent.toLowerCase());
+      if (cue) {
+        const [kind, word] = cue;
+        unverifiable.push(`The sentence "${sent}" is ${kind} (it says "${word}"). The data alone cannot confirm or deny it.`);
+      }
+    }
+
+    for (const name of Object.keys(series)) {
+      if (!search(wordPattern(name), low)) missing.push(`The series ${name} is in the data but is never mentioned.`);
+    }
+
+    return { verified, contradicted, unverifiable, missing, number_notes: numberNotes };
+  }
+
+  // ------------------------------------------------------------------
+  // 3. Plain-text report (summary first, reads well aloud)
+  // ------------------------------------------------------------------
+  const plural = (n, word, many) => `${n} ${n === 1 ? word : (many || word + 's')}`;
+
+  function report(title, b) {
+    const [v, c, u, m] = ['verified', 'contradicted', 'unverifiable', 'missing'].map((k) => b[k].length);
+    const notes = b.number_notes || [];
+    const lines = [`Report for ${title}.`,
+      `Summary: ${plural(v + c + u, 'claim')} compared with the data. ` +
+      `Consistent details: ${v}; conflicting details: ${c}; ` +
+      `claims not assessable from these data: ${u}; potentially missing items: ${m}.`];
+    const groups = [['verified', 'Details consistent with the data'],
+      ['contradicted', 'Details that conflict with the data'],
+      ['unverifiable', 'Claims the data cannot assess'],
+      ['missing', 'Potentially missing items, present in the data but not the description']];
+    for (const [key, heading] of groups) {
+      if (b[key].length) { lines.push(`${heading}: ${b[key].length}.`); lines.push(...b[key]); }
+    }
+    if (notes.length) { lines.push(`Number presence notes (not claim verification): ${notes.length}.`); lines.push(...notes); }
+    return lines.join('\n');
+  }
+
+  // ------------------------------------------------------------------
+  // 4. Offline evidence agent (port of EvidenceAgent rule mode)
+  // ------------------------------------------------------------------
+  const GROUPS = ['contradicted', 'missing', 'unverifiable', 'verified'];
+  const MONTHS = { jan: 'january', feb: 'february', mar: 'march', apr: 'april', may: 'may', jun: 'june',
+    jul: 'july', aug: 'august', sep: 'september', sept: 'september', oct: 'october', nov: 'november', dec: 'december' };
+  const words = (text, needle) => search(String.raw`(?<!\w)` + esc(needle.toLowerCase()) + String.raw`(?!\w)`, text.toLowerCase());
+  const STATUS_LABEL = { verified: 'Consistent with the data', contradicted: 'Conflicts with the data',
+    unverifiable: 'Cannot be assessed from these data', missing: 'Potentially missing' };
+
+  class EvidenceAgent {
+    constructor(labels, series, unit, description, buckets) {
+      if (!labels.length || !Object.keys(series).length) throw new Error('At least one label and one data series are required.');
+      if (Object.values(series).some((v) => v.length !== labels.length)) throw new Error('All data series must have the same length as labels.');
+      Object.assign(this, { labels, series, unit, description, buckets });
+      this.numberNotes = buckets.number_notes || [];
+      this.findings = [];
+      for (const status of GROUPS) {
+        for (const message of buckets[status] || []) {
+          this.findings.push({ id: this.findings.length + 1, status, message,
+            kind: EvidenceAgent.kind(message, status), series: this.seriesIn(message) });
+        }
+      }
+      const firstBad = this.findings.find((x) => x.status === 'contradicted');
+      this.activeId = firstBad ? firstBad.id : (this.findings[0] ? this.findings[0].id : null);
+    }
+
+    static fromText(dataText, format, description) {
+      const { labels, series, unit } = load(dataText, format);
+      const buckets = check(description, labels, series, facts(labels, series), unit || DEFAULT_UNIT);
+      return new EvidenceAgent(labels, series, unit, description, buckets);
+    }
+
+    static kind(message, status) {
+      if (status === 'missing') return 'completeness';
+      const prefix = message.split(':')[0].trim().toLowerCase();
+      return { trend: 'trend', values: 'value', peak: 'maximum', minimum: 'minimum', units: 'unit' }[prefix] || 'claim';
+    }
+
+    seriesIn(text) {
+      for (const name of Object.keys(this.series).sort((a, b) => b.length - a.length)) if (words(text, name)) return name;
+      return null;
+    }
+    selected() { return this.findings.find((x) => x.id === this.activeId) || null; }
+
+    findByKind(text) {
+      const category = /trend|increas|decreas|ris|fall|fell|grow/.test(text) ? 'trend'
+        : /minimum|lowest|trough/.test(text) ? 'minimum'
+        : /peak|max|highest/.test(text) ? 'maximum'
+        : /unit|axis/.test(text) ? 'unit'
+        : /number|value/.test(text) ? 'value'
+        : /miss|omit|series/.test(text) ? 'completeness' : null;
+      if (!category) return null;
+      return this.findings.find((x) => x.kind === category && (x.status === 'contradicted' || x.status === 'missing')) || null;
+    }
+
+    seriesChoice(question) {
+      const explicit = this.seriesIn(question);
+      if (explicit) return explicit;
+      const sel = this.selected();
+      if (sel && sel.series) return sel.series;
+      const names = Object.keys(this.series);
+      return names.length === 1 ? names[0] : null;
+    }
+
+    labelMentions(question) {
+      const out = [];
+      for (const label of this.labels) {
+        if (words(question, label)) { out.push(label); continue; }
+        const lower = label.toLowerCase();
+        const canonical = MONTHS[lower] || lower;
+        const alternatives = [...Object.keys(MONTHS).filter((k) => MONTHS[k] === canonical), canonical];
+        if (alternatives.some((v) => words(question, v))) out.push(label);
+      }
+      return out;
+    }
+
+    rows(series, labels) {
+      const targets = labels ? new Set(labels) : null;
+      return this.labels.map((label, i) => ({ label, series, value: this.series[series][i], row_index: i + 1 }))
+        .filter((r) => !targets || targets.has(r.label));
+    }
+    result(answer, evidence, finding) { return { answer, evidence: evidence || [], finding: finding || null }; }
+
+    summary() {
+      const counts = {};
+      for (const g of GROUPS) counts[g] = (this.buckets[g] || []).length;
+      const parts = [`Data comparison counts: consistent with data, ${counts.verified}; conflicts with data, ${counts.contradicted}; ` +
+        `cannot assess from data, ${counts.unverifiable}; potentially missing, ${counts.missing}.`];
+      if (this.numberNotes.length) { parts.push('Number presence notes (not claim verification):'); parts.push(...this.numberNotes); }
+      if (this.findings.length) {
+        parts.push('Findings:');
+        for (const item of this.findings) parts.push(`${item.id}. ${STATUS_LABEL[item.status] || 'Needs review'}. ${item.message}`);
+        parts.push("Ask 'why 1', 'show evidence', 'compare Feb and Mar', or 'corrected description'.");
+      } else parts.push('No findings were reported. This is not proof that every chart claim is correct.');
+      return this.result(parts.join('\n'));
+    }
+
+    inspect(findingId) {
+      if (findingId != null) {
+        if (!this.findings.some((x) => x.id === findingId)) return this.result(`Finding ${findingId} does not exist. Ask for 'summary' to see the list.`);
+        this.activeId = findingId;
+      }
+      const finding = this.selected();
+      if (!finding) return this.result('No findings are available to inspect.');
+      const lines = [`Finding ${finding.id}: ${STATUS_LABEL[finding.status]}. ${finding.message}`];
+      let rows = [];
+      if (finding.kind === 'unit') {
+        lines.push(this.unit ? `Reference chart axis unit: ${this.unit}.`
+          : 'The source data has no unit metadata; units cannot be independently confirmed.');
+      } else if (finding.series) {
+        rows = this.rows(finding.series);
+        const vals = this.series[finding.series];
+        if (finding.kind === 'maximum' || finding.kind === 'minimum') {
+          const extreme = finding.kind === 'maximum' ? Math.max(...vals) : Math.min(...vals);
+          const at = this.labels.filter((_, i) => vals[i] === extreme);
+          lines.push(`Source ${finding.kind} for ${finding.series}: ${fmt(extreme)} at ${at.join(', ')}.`);
+        } else if (finding.kind === 'trend') {
+          const first = vals[0], last = vals[vals.length - 1];
+          const direction = last > first ? 'rises' : last < first ? 'falls' : 'is flat';
+          lines.push(`Source series ${finding.series} ${direction} overall: ${fmt(first)} to ${fmt(last)}.`);
+          const i = vals.findIndex((v, k) => k > 0 && v < vals[k - 1]);
+          if (i > 0) lines.push(`Example decrease: ${this.labels[i - 1]} ${fmt(vals[i - 1])} to ${this.labels[i]} ${fmt(vals[i])}.`);
+        } else lines.push(`Source values for series ${finding.series} are listed as evidence.`);
+      } else lines.push('This finding does not identify a specific series. You can inspect the entire dataset or name a series.');
+      return this.result(lines.join('\n'), rows, finding);
+    }
+
+    compare(question) {
+      const labels = this.labelMentions(question);
+      const series = this.seriesChoice(question);
+      if (!series) return this.result('Which data series would you like to compare? Say its name. Available series: ' + Object.keys(this.series).join(', ') + '.');
+      if (labels.length !== 2) return this.result("Please name exactly two categories, for example 'compare February and March'.");
+      const [first, second] = labels;
+      const a = this.series[series][this.labels.indexOf(first)], b = this.series[series][this.labels.indexOf(second)];
+      const change = a ? `${(((b - a) / a) * 100).toFixed(1)}%` : 'undefined (initial value is zero)';
+      return this.result(`For ${series}, ${first} is ${fmt(a)} and ${second} is ${fmt(b)}. ` +
+        `Change from ${first} to ${second}: ${fmt(b - a)}; percentage change: ${change}.`, this.rows(series, labels));
+    }
+
+    sourceValues(question) {
+      const series = this.seriesChoice(question);
+      if (!series) return this.result('Please specify the series name. Available series: ' + Object.keys(this.series).join(', '));
+      const labels = this.labelMentions(question);
+      const rows = this.rows(series, labels.length ? labels : null);
+      const shown = rows.slice(0, 50);
+      let answer = `Original source values for ${series}: ` + shown.map((r) => `${r.label} ${fmt(r.value)}`).join('; ');
+      if (rows.length > shown.length) answer += `. ${rows.length - shown.length} more values not spoken.`;
+      return this.result(answer, rows);
+    }
+
+    extrema(question) {
+      const series = this.seriesChoice(question);
+      if (!series) return this.result('Please specify the series name to inspect the maximum or minimum. Available series: ' + Object.keys(this.series).join(', ') + '.');
+      const vals = this.series[series];
+      const mx = Math.max(...vals), mn = Math.min(...vals);
+      const maxL = this.labels.filter((_, i) => vals[i] === mx), minL = this.labels.filter((_, i) => vals[i] === mn);
+      return this.result(`For ${series}, maximum is ${fmt(mx)} at ${maxL.join(', ')}; minimum is ${fmt(mn)} at ${minL.join(', ')}.`,
+        this.rows(series, [...maxL, ...minL]));
+    }
+
+    correctedDescription() {
+      const sentences = [];
+      for (const [name, vals] of Object.entries(this.series)) {
+        const first = vals[0], last = vals[vals.length - 1];
+        const change = last > first ? 'increased' : last < first ? 'decreased' : 'did not change overall';
+        const mx = Math.max(...vals), mn = Math.min(...vals);
+        const peak = this.labels.filter((_, i) => vals[i] === mx).join(', ');
+        const lowest = this.labels.filter((_, i) => vals[i] === mn).join(', ');
+        sentences.push(`${name} ${change} overall from ${fmt(first)} in ${this.labels[0]} to ${fmt(last)} in ${this.labels[this.labels.length - 1]}. ` +
+          `Maximum: ${fmt(mx)} at ${peak}. Minimum: ${fmt(mn)} at ${lowest}.`);
+      }
+      let prefix = 'Suggested data-grounded summary (not the original description): ';
+      if (this.unit) prefix += `Unit: ${this.unit}. `;
+      return this.result(prefix + sentences.join(' '));
+    }
+
+    ask(question) {
+      const q = String(question || '').toLowerCase().trim();
+      if (!q) return this.result("Please enter a question, or type 'help' for examples.");
+      if (q === 'help' || q === '?') {
+        return this.result('Try: summary; why 1; show evidence; inspect 2; show original values for ' +
+          Object.keys(this.series)[0] + '; compare ' + this.labels[0] + ' and ' + (this.labels[1] || this.labels[0]) +
+          '; what is the maximum?; corrected description.');
+      }
+      if (/\b(summary|all findings|list findings|report|status)\b/.test(q)) return this.summary();
+      const id = q.match(/\b(?:finding|issue|item|claim|why|inspect|explain)\s*#?(\d+)\b/);
+      if (id) return this.inspect(Number(id[1]));
+      if (/\b(compare|difference|versus|vs)\b/.test(q)) return this.compare(q);
+      if (/\b(corrected|correction|correct|rewrite|suggested description|alternative description)\b/.test(q)) return this.correctedDescription();
+      if (/\b(maximum|minimum|highest|lowest)\b/.test(q)) return this.extrema(q);
+      if (/\b(why|explain|wrong|contradict|missing|discrepancy)\b/.test(q)) {
+        const match = this.findByKind(q);
+        return match ? this.inspect(match.id) : this.inspect();
+      }
+      if (/\b(evidence|inspect|source|original|values|data point|data points)\b/.test(q)) {
+        if (this.seriesIn(q) || this.labelMentions(q).length) return this.sourceValues(q);
+        return this.inspect();
+      }
+      if (/\b(trend|increase|decrease)\b/.test(q)) {
+        const match = this.findByKind(q);
+        return match ? this.inspect(match.id) : this.sourceValues(q);
+      }
+      return this.result("I can only answer data-grounded questions supported by this prototype. " +
+        "Try 'summary', 'why 1', 'show evidence', or 'compare Feb and Mar'.");
+    }
+  }
+
+  return { DEFAULT_UNIT, load, facts, check, report, fmt, EvidenceAgent, STATUS_LABEL };
+});</script>
+  <script>
+  'use strict';
+  {
+  const el = (id) => document.getElementById(id);
+  const error = el('error');
+  const FRUIT = 'month,apples,oranges\nJan,10,8\nFeb,14,9\nMar,18,12\nApr,15,12\nMay,22,10\nJun,27,11';
+  const VEGA = JSON.stringify({ $schema: 'https://vega.github.io/schema/vega-lite/v5.json', description: 'Fruit sales, January to June',
+    data: { values: [['Jan', 10, 8], ['Feb', 14, 9], ['Mar', 18, 12], ['Apr', 15, 12], ['May', 22, 10], ['Jun', 27, 11]]
+      .flatMap(([m, a, o]) => [{ month: m, fruit: 'apples', sold: a }, { month: m, fruit: 'oranges', sold: o }]) },
+    mark: 'bar', encoding: { x: { field: 'month', type: 'ordinal' }, y: { field: 'sold', type: 'quantitative', title: 'units sold' },
+      color: { field: 'fruit', type: 'nominal' } } }, null, 2);
+  const WRONG = 'Bar chart of fruit sales from January to June, in kilograms.\nApples fall steadily from 27 in January to 10 in June.\nApples peak in February at 14. Oranges reach 20 in May.\nSales rose because of the new marketing campaign.';
+  const CORRECT = 'Bar chart of fruit sales from January to June, in units sold.\nApples rise overall from 10 in January to 27 in June, with a dip to 15 in April.\nApples peak in June at 27 and are lowest in January at 10.\nOranges stay between 8 and 12, peaking in March and April at 12.';
+  const EXAMPLES = {
+    readme: ['csv', 'Month,Sales\nJan,100\nFeb,120\nMar,90\nApr,150', 'Sales peak in March. Sales rise overall.'],
+    wrong: ['csv', FRUIT, WRONG], correct: ['csv', FRUIT, CORRECT], vega: ['json', VEGA, WRONG], blank: ['csv', '', ''],
+  };
+  const GROUPS = [['contradicted', 'Mistakes'], ['missing', 'Missing from the description'],
+    ['unverifiable', 'Cannot be checked'], ['verified', 'Correct statements']];
+  const KIND_TITLE = { maximum: 'Peak', minimum: 'Lowest point', trend: 'Overall trend', value: 'Number', unit: 'Unit', completeness: 'Missing series', claim: 'Statement' };
+  const COLORS = ['#1249a6', '#b5530a', '#5b6470', '#202020'];
+  let agent = null, hits = new Set(), lastAnswer = '', presets = [];
+  let chartImage = null, dataFromImage = false, imageUnit = '';
+  let sample = null, aiTurns = [], aiController = null;
+
+  const make = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+  const fmt = (v) => Blindata.fmt(v);
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+  function markActivated(button) {
+    if (!button) return;
+    document.querySelectorAll('button.is-last-activated').forEach((b) => b.classList.remove('is-last-activated'));
+    button.classList.add('is-last-activated');
+  }
+  document.addEventListener('click', (event) => markActivated(event.target.closest('button')));
+
+  async function copyText(text, statusId, label) {
+    const status = el(statusId);
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = `${label} copied to the clipboard.`;
+    } catch {
+      status.textContent = `Unable to copy the ${label.toLowerCase()}. Your browser blocked the clipboard.`;
+    }
+  }
+
+  // ---------- Questions and answers ----------
+  // Each question becomes a level 4 heading with its answer under it, newest first.
+  // The answer is shown right under the form that asked it, and kept in the list at the end.
+  function answerBox(id, question) {
+    const boxEl = el(id + '-answer');
+    boxEl.hidden = false;
+    boxEl.querySelector('h4').textContent = 'Answer: ' + question;
+    return boxEl.querySelector('p');
+  }
+  function addEntry(question, ai) {
+    el('history').querySelector('.empty')?.remove();
+    const entry = make('div', null, 'finding' + (ai ? ' ai' : ''));
+    const heading = make('h4', question);
+    if (ai) {
+      const tag = make('span', null, 'tag ai');
+      tag.append(make('span', '(answered by ', 'sr-only'), 'AI', make('span', ')', 'sr-only'));
+      heading.append(' ', tag);
+    }
+    const answer = make('p', ai ? 'Thinking…' : '');
+    entry.append(heading, answer);
+    el('history').prepend(entry);
+    return answer;
+  }
+  function finishEntry(question, text, evidence) {
+    lastAnswer = text;
+    el('answer').textContent = `${question.replace(/[.?!]+$/, '')}. ${text}`;
+    hits = new Set((evidence || []).map((r) => r.series + '|' + r.label));
+    renderData();
+  }
+  function showResult(result, question, from) {
+    addEntry(question, false).textContent = result.answer;
+    if (from) answerBox(from, question).textContent = result.answer;
+    finishEntry(question, result.answer, result.evidence);
+  }
+  function resetHistory() {
+    el('history').replaceChildren(make('p', 'No questions asked yet.', 'note empty'));
+    lastAnswer = '';
+  }
+
+  // ---------- Findings ----------
+  function accurateText() {
+    return agent.ask('corrected description').answer.replace(/^Suggested data-grounded summary \(not the original description\):\s*/, '')
+      .replace(/(^|\. )([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase());
+  }
+
+  // What the data actually shows for one finding, in plain sentences.
+  function truthFor(finding) {
+    if (finding.kind === 'unit') {
+      return agent.unit ? `The chart's unit is ${agent.unit}.`
+        : 'The data does not name a unit, so the checker uses the default unit, units.';
+    }
+    if (finding.status === 'unverifiable') return 'The numbers cannot confirm or deny this. It is not an error.';
+    const name = finding.series;
+    if (!name) return agent.inspect(finding.id).answer.split('\n').slice(1).join(' ');
+    const v = agent.series[name], L = agent.labels, at = (x) => L.filter((_, i) => v[i] === x).join(' and ');
+    const mx = Math.max(...v), mn = Math.min(...v), first = v[0], last = v[v.length - 1];
+    let main = '';
+    if (finding.kind === 'maximum') main = `The highest value for ${name} is ${fmt(mx)}, in ${at(mx)}.`;
+    else if (finding.kind === 'minimum') main = `The lowest value for ${name} is ${fmt(mn)}, in ${at(mn)}.`;
+    else if (finding.kind === 'trend') main = `${name}: ${last > first ? 'up' : last < first ? 'down' : 'flat'} overall, from ${fmt(first)} in ${L[0]} to ${fmt(last)} in ${L[L.length - 1]}.`;
+    return cap(`${main} All values for ${name}: ${L.map((l, i) => `${l} ${fmt(v[i])}`).join(', ')}.`.trim());
+  }
+
+  function renderFindings() {
+    const b = agent.buckets, count = (k) => (b[k] || []).length;
+    const bad = count('contradicted');
+    const n = (k, one, many) => `${count(k)} ${count(k) === 1 ? one : many}`;
+    const extra = [count('verified') && n('verified', 'statement is correct', 'statements are correct'),
+      count('unverifiable') && n('unverifiable', 'cannot be checked with numbers', 'cannot be checked with numbers'),
+      count('missing') && n('missing', 'thing in the data is not mentioned', 'things in the data are not mentioned')].filter(Boolean);
+    const verdict = el('verdict');
+    verdict.className = 'info ' + (bad ? 'bad' : 'good');
+    verdict.textContent = (bad
+      ? `This description has ${bad === 1 ? '1 mistake' : bad + ' mistakes'}. The correct values are listed below. `
+      : 'No mistakes found. ') + (extra.length ? `Also: ${extra.join(', ')}.` : '');
+    const parent = el('findings');
+    parent.replaceChildren();
+    for (const [status, title] of GROUPS) {
+      const items = agent.findings.filter((f) => f.status === status);
+      if (!items.length) continue;
+      parent.appendChild(make('h3', `${title} (${items.length})`));
+      for (const finding of items) {
+        const box = make('div', null, 'finding ' + status);
+        const about = finding.series ? ` for ${finding.series}` : '';
+        box.appendChild(make('h4', `Finding ${finding.id}: ${KIND_TITLE[finding.kind] || 'Statement'}${about}`));
+        box.appendChild(make('p', finding.message));
+        if (status === 'contradicted') {
+          const p = make('p', null, 'truth');
+          p.append('Correct, from the data: ', truthFor(finding));
+          box.appendChild(p);
+        } else if (status === 'verified' || status === 'unverifiable') {
+          box.appendChild(make('p', truthFor(finding)));
+        }
+        parent.appendChild(box);
+      }
+    }
+    if (!agent.findings.length) parent.appendChild(make('p', 'The checker found no statements it could compare with the data.'));
+  }
+
+  function fillSelects() {
+    const options = (select, selected) => {
+      select.replaceChildren(...agent.labels.map((l) => { const o = make('option', l); o.value = l; return o; }));
+      select.value = selected;
+    };
+    options(el('compare-a'), agent.labels[0]);
+    options(el('compare-b'), agent.labels[Math.min(1, agent.labels.length - 1)]);
+    const names = Object.keys(agent.series), L = agent.labels;
+    const join = (results) => ({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) });
+    presets = [
+      ['What are the mistakes in the description?', () => {
+        const bad = agent.findings.filter((f) => f.status === 'contradicted');
+        return { answer: bad.length ? bad.map((f) => `${f.message} Correct: ${truthFor(f)}`).join('\n')
+          : 'There are no mistakes. No statement conflicts with the data.' };
+      }],
+      ['What are the highest and lowest values?', () => join(names.map((n) => agent.ask(`maximum ${n}`)))],
+      ['Does each series go up or down overall?', () => join(names.map((n) => {
+        const v = agent.series[n], first = v[0], last = v[v.length - 1];
+        const dir = last > first ? 'up' : last < first ? 'down' : 'flat';
+        return { answer: cap(`${n}: ${dir} overall, from ${fmt(first)} in ${L[0]} to ${fmt(last)} in ${L[L.length - 1]}.`),
+          evidence: agent.rows(n, [L[0], L[L.length - 1]]) };
+      }))],
+      ...L.map((label, i) => [`What are the values in ${label}?`, () => ({
+        answer: `In ${label}: ` + names.map((n) => `${n} ${fmt(agent.series[n][i])}`).join(', ') + (agent.unit ? ` (${agent.unit})` : '') + '.',
+        evidence: names.flatMap((n) => agent.rows(n, [label])) })]),
+      ...names.map((n) => [`What are all the values for ${n}?`, () => agent.ask(`show original values for ${n}`)]),
+    ];
+    el('preset').replaceChildren(...presets.map(([label], k) => { const o = make('option', label); o.value = String(k); return o; }));
+  }
+
+  // ---------- Source data ----------
+  function renderData() {
+    if (!agent) return;
+    const names = Object.keys(agent.series);
+    const table = el('data-table');
+    table.replaceChildren();
+    table.createCaption().textContent = 'Source data' + (agent.unit ? ` (${agent.unit})` : '') + (dataFromImage ? ', read from an image by AI' : '');
+    const headRow = table.createTHead().insertRow();
+    for (const text of ['Category', ...names]) {
+      const th = make('th', text, text === 'Category' ? '' : 'num');
+      th.scope = 'col';
+      headRow.appendChild(th);
+    }
+    const body = table.createTBody();
+    agent.labels.forEach((label, i) => {
+      const tr = body.insertRow();
+      const th = make('th', label); th.scope = 'row'; tr.appendChild(th);
+      for (const name of names) {
+        const td = tr.insertCell();
+        td.className = 'num';
+        td.textContent = fmt(agent.series[name][i]);
+        if (hits.has(name + '|' + label)) {
+          td.classList.add('hit');
+          td.appendChild(make('span', ', used in the latest answer', 'sr-only'));
+        }
+      }
+    });
+    const L = agent.labels;
+    el('chart-label').textContent = `A bar chart of ${names.join(' and ')}, with one group of bars for each of the ${L.length} categories from ${L[0]} to ${L[L.length - 1]}. ` +
+      'It shows the same values as the data table above.';
+    el('chart-key').replaceChildren(...names.map((name, k) => {
+      const li = make('li'); const swatch = make('span');
+      swatch.style.background = COLORS[k % COLORS.length];
+      li.append(swatch, name);
+      return li;
+    }));
+    drawChart();
+  }
+
+  const svg = el('chart');
+  function drawChart() {
+    if (!agent || el('explorer').hidden) return;
+    const W = svg.clientWidth, H = svg.clientHeight, names = Object.keys(agent.series), L = agent.labels;
+    const ns = 'http://www.w3.org/2000/svg';
+    const all = names.flatMap((s) => agent.series[s]);
+    const lo = Math.min(0, ...all), hi = Math.max(0, ...all) || 1;
+    const top = 18, bottom = 22, ih = H - top - bottom;
+    const y = (v) => top + ih * (hi - v) / (hi - lo);
+    const gw = W / L.length, bw = Math.max(2, Math.min(26, (gw * 0.75) / names.length));
+    const node = (tag, attrs, text) => {
+      const n = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (text != null) n.textContent = text;
+      return n;
+    };
+    svg.replaceChildren(node('line', { x1: 0, x2: W, y1: y(0), y2: y(0), stroke: '#777' }));
+    L.forEach((label, i) => {
+      const cx = gw * (i + 0.5), x0 = cx - (bw * names.length) / 2;
+      names.forEach((name, k) => {
+        const v = agent.series[name][i], yTop = Math.min(y(v), y(0));
+        const hit = hits.has(name + '|' + label), dim = hits.size && !hit;
+        svg.appendChild(node('rect', { x: x0 + k * bw, y: yTop, width: bw - 2, height: Math.max(1, Math.abs(y(v) - y(0))),
+          fill: COLORS[k % COLORS.length], opacity: dim ? 0.3 : 1, stroke: hit ? '#202020' : 'none', 'stroke-width': 3 }));
+        if (hit) svg.appendChild(node('text', { x: x0 + k * bw + (bw - 2) / 2, y: yTop - 5, 'text-anchor': 'middle' }, fmt(v)));
+      });
+      if (W >= 480 || L.length <= 6 || i % 2 === 0) svg.appendChild(node('text', { x: cx, y: H - 6, 'text-anchor': 'middle' }, label));
+    });
+  }
+  const resizeWatcher = new ResizeObserver(drawChart);
+  resizeWatcher.observe(svg);
+
+  // ---------- Section 1 ----------
+  function loadExample(name) {
+    const [format, data, description] = EXAMPLES[name];
+    el('format').value = format; el('data').value = data; el('description').value = description;
+    dataFromImage = false; chartImage = null; imageUnit = '';
+  }
+  loadExample('wrong');
+
+  el('example').addEventListener('change', (event) => {
+    loadExample(event.target.value);
+    el('example-status').textContent = event.target.value === 'blank' ? 'Fields cleared.' : 'Example loaded. Press Check description to check it.';
+  });
+
+  el('file').addEventListener('change', async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const ext = file.name.split('.').pop().toLowerCase();
+    el('format').value = { csv: 'csv', tsv: 'tsv', json: 'json' }[ext] || 'txt';
+    el('data').value = await file.text();
+    el('example').value = 'blank';
+    dataFromImage = false; chartImage = null;
+    el('example-status').textContent = `Loaded ${file.name}.`;
+  });
+
+  el('verify-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    error.textContent = '';
+    agent = null;
+    el('explorer').hidden = true;
+    if (!el('data').value.trim() || !el('description').value.trim()) {
+      error.textContent = 'Enter both the chart data and the description to check.';
+      return;
+    }
+    try {
+      let text = el('data').value, format = el('format').value;
+      if (dataFromImage && imageUnit && format === 'csv') {
+        // Carry the unit the AI read from the chart into the units check.
+        const loaded = Blindata.load(text, 'csv');
+        text = JSON.stringify({ labels: loaded.labels, series: loaded.series, unit: imageUnit });
+        format = 'json';
+      }
+      agent = Blindata.EvidenceAgent.fromText(text, format, el('description').value);
+    } catch (e) {
+      error.textContent = 'The data could not be read: ' + e.message + '. Check the format and that every value is a number.';
+      return;
+    }
+    el('explorer').hidden = false;
+    el('ai-data-note').hidden = !dataFromImage;
+    renderFindings();
+    el('accurate').textContent = accurateText();
+    fillSelects();
+    resetHistory();
+    for (const id of ['ai', 'preset', 'compare']) el(id + '-answer').hidden = true;
+    aiTurns = [];
+    hits = new Set();
+    renderData();
+    el('check-status').textContent = 'Check finished. ' + el('verdict').textContent;
+    el('results-title').focus();
+  });
+
+  // ---------- Section 4, no AI ----------
+  el('preset-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!agent) return;
+    const [label, run] = presets[Number(el('preset').value)];
+    showResult(run(), label, 'preset');
+  });
+
+  el('compare-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!agent) return;
+    const a = el('compare-a').value, b = el('compare-b').value;
+    const question = `Compare ${a} and ${b}`;
+    if (a === b) { showResult({ answer: 'Choose two different categories to compare.' }, question, 'compare'); return; }
+    const results = Object.keys(agent.series).map((n) => agent.ask(`compare ${n} ${a} and ${b}`));
+    showResult({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) }, question, 'compare');
+  });
+
+  el('copy-response-button').addEventListener('click', () => copyText(lastAnswer || 'No question asked yet.', 'copy-response-status', 'Answer'));
+  el('copy-all-button').addEventListener('click', () => {
+    if (!agent) return;
+    const names = Object.keys(agent.series);
+    const findings = [...el('findings').children].map((n) => n.innerText.trim()).join('\n\n');
+    const data = ['Category: ' + names.join(', '), ...agent.labels.map((l, i) => `${l}: ` + names.map((n) => fmt(agent.series[n][i])).join(', '))].join('\n');
+    const text = ['Blindata results', 'Description checked:\n' + agent.description, 'Verdict:\n' + el('verdict').textContent,
+      'Findings:\n' + findings, 'Accurate description:\n' + el('accurate').textContent,
+      'Source data' + (agent.unit ? ` (${agent.unit})` : '') + (dataFromImage ? ', read from an image by AI' : '') + ':\n' + data].join('\n\n');
+    copyText(text, 'copy-all-status', 'All results');
+  });
+
+  // ---------- AI (Claude): only when the page is opened from its Claude link ----------
+  const AI_ERRORS = {
+    not_granted: 'AI was not allowed for this page, so AI features are off. Everything marked No AI still works.',
+    sampling_disabled: 'AI is not available for this account. Everything marked No AI still works.',
+    rate_limited: 'Too many AI requests right now. Wait a minute and try again.',
+    session_expired: 'Your Claude session ended. Sign in again, then try again.',
+    image_rejected: 'Claude could not use that file. Try a PNG or JPEG image, or a different PDF page.',
+    images_unavailable: 'Reading images is not available in this view.',
+    refused: 'Claude declined to answer this. Try asking it differently.',
+    prompt_too_large: 'The data is too large to send to the AI. Try fewer rows.',
+    invalid_json: 'The AI answer could not be read. Try again.',
+  };
+  const aiError = (e) => AI_ERRORS[e && e.code] || 'The AI request failed. Try again in a moment.';
+  const PERMANENT = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
+
+  function setAiAvailable(on, message) {
+    el('ai-question').disabled = !on;
+    el('ai-ask').disabled = !on;
+    el('ai-off').textContent = message || '';
+    el('ai-off').hidden = on;
+    el('vision-controls').hidden = !on;
+    el('vision-off').hidden = on;
+  }
+  setAiAvailable(false, 'Checking whether AI is available…');
+  el('vision-off').hidden = true;
+
+  (async () => {
+    try { sample = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('sample') : null; }
+    catch { sample = null; }
+    if (!sample) { setAiAvailable(false, 'AI is not switched on in this version of the page. Choose a question and Compare below work without AI.'); return; }
+    setAiAvailable(true);
+    try {
+      const limits = await sample.limits();
+      if (!limits.images) { el('vision-controls').hidden = true; el('vision-off').hidden = false; }
+    } catch { /* images stay offered; a failure is reported when used */ }
+  })();
+
+  function contextText() {
+    const names = Object.keys(agent.series);
+    const table = [['category', ...names].join(','), ...agent.labels.map((l, i) => [l, ...names.map((n) => fmt(agent.series[n][i]))].join(','))].join('\n');
+    const findings = agent.findings.map((f) => `Finding ${f.id} (${f.status}): ${f.message}`).join('\n') || 'No findings.';
+    return `CHART DATA (CSV${agent.unit ? `, unit: ${agent.unit}` : ''}${dataFromImage ? ', read from a chart image by AI, so values are estimates' : ''}):\n${table}\n\n` +
+      `DESCRIPTION BEING CHECKED:\n${agent.description}\n\nRULE-BASED CHECK RESULTS:\n${findings}`;
+  }
+  const RULES = 'You answer questions from a blind or low-vision person about one chart, inside an accessibility tool. ' +
+    'Your answer is read aloud by a screen reader. Write plain sentences only: no Markdown, no tables, no bullet symbols, no headings, no emoji. ' +
+    'Keep it short: one to four sentences unless the person asks for more. Lead with the direct answer and give exact numbers with their category. ' +
+    'Use only the chart data below and, if attached, the chart image. If the data cannot answer the question, say so plainly. ' +
+    'Do not change the rule-based check results; you may explain them.';
+
+  el('ai-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const question = el('ai-question').value.trim();
+    if (!agent) { error.textContent = 'Press Check description first, then ask the AI.'; return; }
+    if (!question || !sample) return;
+    el('ai-question').value = '';
+    const logged = addEntry(question, true);
+    const shown = answerBox('ai', question);
+    shown.textContent = 'Thinking…';
+    const out = { set textContent(t) { logged.textContent = t; shown.textContent = t; } };
+    el('answer').textContent = 'Asking the AI. This can take a few seconds.';
+    el('ai-ask').disabled = true;
+    el('ai-stop').hidden = false;
+    aiController = new AbortController();
+    const turns = [{ role: 'user', content: RULES + '\n\n' + contextText() + (chartImage ? '\n\nThe chart image is attached.' : '') },
+      ...aiTurns.slice(-8), { role: 'user', content: question }];
+    try {
+      const options = { cache: false, signal: aiController.signal, onText: ({ text }) => { out.textContent = text; } };
+      if (chartImage) options.images = [chartImage];
+      const { text, truncated } = await sample(turns, options);
+      const final = text + (truncated ? ' (The answer was cut short.)' : '');
+      out.textContent = final;
+      aiTurns.push({ role: 'user', content: question }, { role: 'assistant', content: text });
+      finishEntry(question, final, []);
+    } catch (e) {
+      const msg = e && e.code === 'cancelled' ? 'Stopped.' : aiError(e);
+      out.textContent = (e && e.text ? e.text + '\n' : '') + msg;
+      el('answer').textContent = msg;
+      if (e && PERMANENT.includes(e.code)) setAiAvailable(false, msg);
+    } finally {
+      el('ai-stop').hidden = true;
+      if (sample && !el('ai-question').disabled) { el('ai-ask').disabled = false; el('ai-question').focus(); }
+    }
+  });
+  el('ai-stop').addEventListener('click', () => aiController && aiController.abort());
+
+  // Reading data from a chart image or a PDF page. PDF pages are drawn with pdf.js (vendor/), then sent as an image.
+  let pdfjs = null, pdfDoc = null;
+  async function loadPdf(file) {
+    if (!pdfjs) {
+      pdfjs = await import(new URL('vendor/pdf.min.mjs', document.baseURI).href);
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', document.baseURI).href;
+    }
+    return pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  }
+  el('chart-file').addEventListener('change', async () => {
+    const file = el('chart-file').files[0];
+    pdfDoc = null;
+    el('page-row').hidden = true;
+    if (!file) return;
+    if (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+      el('vision-status').textContent = 'Opening the PDF…';
+      try {
+        pdfDoc = await loadPdf(file);
+        el('pdf-page').max = String(pdfDoc.numPages);
+        el('pdf-page').value = '1';
+        el('pdf-pages').textContent = `This PDF has ${pdfDoc.numPages} ${pdfDoc.numPages === 1 ? 'page' : 'pages'}. Enter the page with the chart.`;
+        el('page-row').hidden = false;
+        el('vision-status').textContent = `PDF opened, ${pdfDoc.numPages} ${pdfDoc.numPages === 1 ? 'page' : 'pages'}. Enter the page number with the chart, then press Read the data with AI.`;
+      } catch {
+        el('vision-status').textContent = 'This PDF could not be opened. Try a screenshot of the chart instead.';
+      }
+    } else {
+      el('vision-status').textContent = `Image ${file.name} selected. Press Read the data with AI.`;
+    }
+  });
+
+  async function pageImage(pageNumber) {
+    const page = await pdfDoc.getPage(pageNumber);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: Math.min(2, 1600 / Math.max(base.width, base.height)) });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, canvas, viewport }).promise;
+    return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('render'))), 'image/png'));
+  }
+
+  const VISION_PROMPT = 'The attached image is a chart, or a document page that contains a chart. Read the chart\'s data as exactly as you can. ' +
+    'Reply with only one JSON object: {"found": boolean, "csv": string, "unit": string, "description": string, "notes": string}. ' +
+    '"csv": the data as CSV. The first row names the columns: the category axis name, then one column per data series. Then one row per category, in the chart\'s order. ' +
+    'Numbers only in the data cells: no units, no thousands separators, no percent signs. Use labels printed on the chart when present; otherwise estimate from the axis. ' +
+    '"unit": the value unit or y-axis title, or "" if none. "description": the chart\'s caption, title or nearby text that describes it, copied word for word, or "" if none. ' +
+    '"notes": one plain sentence saying which values were estimated, or "". If there is more than one chart, use the largest one and say so in notes. ' +
+    'If there is no chart, set "found" to false and "csv" to "".';
+
+  el('vision-button').addEventListener('click', async () => {
+    const file = el('chart-file').files[0];
+    const status = el('vision-status');
+    if (!file) { status.textContent = 'Choose a chart image or PDF first.'; el('chart-file').focus(); return; }
+    if (!sample) { status.textContent = 'AI is not available here.'; return; }
+    el('vision-button').disabled = true;
+    try {
+      let image = file;
+      if (pdfDoc) {
+        const n = Math.max(1, Math.min(pdfDoc.numPages, parseInt(el('pdf-page').value, 10) || 1));
+        status.textContent = `Preparing page ${n}…`;
+        image = await pageImage(n);
+      }
+      status.textContent = 'The AI is reading the chart. This usually takes 10 to 40 seconds.';
+      const result = await sample.json(VISION_PROMPT, { images: [image] });
+      if (!result || result.found === false || !String(result.csv || '').trim()) {
+        status.textContent = 'The AI did not find a chart in this ' + (pdfDoc ? 'page. Try another page number.' : 'image.');
+        return;
+      }
+      const csv = String(result.csv).trim();
+      const unit = String(result.unit || '').trim();
+      el('format').value = 'csv';
+      el('data').value = csv;
+      el('example').value = 'blank';
+      const found = String(result.description || '').trim();
+      el('description').value = found;
+      chartImage = image;
+      dataFromImage = true;
+      imageUnit = unit;
+      const lines = csv.split('\n'), rows = lines.length - 1, cols = lines[0].split(',').length - 1;
+      status.textContent = `The AI read ${rows} ${rows === 1 ? 'category' : 'categories'} and ${cols} series` +
+        (unit ? `, unit ${unit}` : '') + '. The values are filled into the data box; they are estimates, so check them. ' +
+        (found ? 'The chart\'s own text was put in the description box. ' : 'No description was found in the image: type the description you want to check. ') +
+        (result.notes ? String(result.notes) + ' ' : '') + 'Then press Check description.';
+    } catch (e) {
+      status.textContent = aiError(e);
+      if (e && PERMANENT.includes(e.code)) setAiAvailable(false, aiError(e));
+    } finally {
+      el('vision-button').disabled = false;
+    }
+  });
+  }
+  </script>
+</body>
+</html>
