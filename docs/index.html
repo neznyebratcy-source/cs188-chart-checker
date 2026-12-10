@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Blindata lets blind and low-vision readers check a chart's description against the chart's data, without sighted help.">
-  <title>Blindata — CS 188 final project</title>
+  <meta name="description" content="Blindata checks if a chart's description matches the chart's data, for blind and low-vision readers.">
+  <title>Blindata, CS 188 final project</title>
   <style>
     :root {--ink: #17212b; --muted: #4a5561; --accent: #1249a6; --soft: #eaf1ff; --line: #d5dbe3; --bad: #a3260d; --good: #1d6b37}
     * {box-sizing: border-box}
@@ -32,7 +32,6 @@
     blockquote p {margin: 0; font-size: 1.1rem}
     blockquote footer {color: var(--muted); font-size: .95rem; margin-top: .25rem}
     .grid3 {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1rem}
-    .grid2 {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1rem}
     .card {border: 1px solid var(--line); border-radius: .5rem; padding: 1rem}
     .card h3 {margin-top: 0}
     .card.chosen {border: 3px solid var(--good)}
@@ -51,7 +50,7 @@
     footer.site {color: var(--muted); font-size: .95rem; padding: 2rem 0 3rem}
     @media (max-width: 760px) {
       .hero .wrap {grid-template-columns: 1fr} .hero img {width: 6.5rem}
-      .grid3, .grid2 {grid-template-columns: 1fr}
+      .grid3 {grid-template-columns: 1fr}
       .stack thead {position: absolute; left: -999px}
       .stack tr {display: block; border: 1px solid var(--line); margin-bottom: .75rem}
       .stack td, .stack th {display: block; border: 0}
@@ -66,7 +65,7 @@
       <img src="images/logo.png" alt="Blindata logo: a bar chart whose last bar is a question mark, above the words blind data.">
       <div>
         <h1>Blindata</h1>
-        <p class="lede">Check whether a chart's description matches the chart's data, without asking a sighted person. Built for blind and low-vision students and researchers.</p>
+        <p class="lede">Check if a chart's description matches the chart's data. Without asking a sighted person.</p>
         <ul class="cta">
           <li><a href="app/">Try the checker</a></li>
           <li><a href="try-extension/">Try the browser extension</a></li>
@@ -96,61 +95,68 @@
       <h2 id="problem-title">Problem statement</h2>
       <p class="statement">Blind researchers and students who work with data need to explore charts and graphs, but they often don't have a good way to verify if existing data and graphs are correct or not, so much of their work still depends on sighted help.</p>
       <h3>What Blindata does</h3>
-      <ul>
-        <li>Takes a chart's data (CSV, a spreadsheet table, JSON, a Vega-Lite spec, or a chart image or PDF page) and its text description.</li>
-        <li>Checks every statement it can against the numbers with fixed rules, and reports mistakes with the correct values, statements it cannot check, and things the description leaves out.</li>
-        <li>Lets the reader explore the data: pick a question, compare two months, or ask the AI in their own words.</li>
-      </ul>
+      <p>You give it a chart's data and the description someone wrote for it. The data can be a CSV, a table copied from a spreadsheet, JSON, a Vega-Lite spec, or just a picture of the chart or a PDF page. Blindata checks every claim it can against the numbers. It tells you what's wrong, what the right value is, and what it can't check. Then you can ask questions about the data.</p>
+      <p>The checker itself has no AI in it. It's fixed rules. AI only comes in when you read a chart from a picture or ask your own question, and the page marks both.</p>
     </section>
 
     <section id="demo" aria-labelledby="demo-title">
       <h2 id="demo-title">Demo video</h2>
-      <p>Our two core scenarios: checking whether a description matches the chart, then investigating a finding and asking questions about the data.</p>
+      <p>Our two core scenarios. First you check a description. Then you look into one mistake and ask questions about the data.</p>
       <div class="video">
         <iframe src="https://drive.google.com/file/d/1kT25W2ZGnJg3gLbCmh5suHD2IQMNyx90/preview" title="Blindata demo video: the two core usage scenarios" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>
       </div>
-      <p><a href="https://drive.google.com/file/d/1kT25W2ZGnJg3gLbCmh5suHD2IQMNyx90/view">Open the demo video on Google Drive</a> if the player does not load.</p>
+      <p><a href="https://drive.google.com/file/d/1kT25W2ZGnJg3gLbCmh5suHD2IQMNyx90/view">Open the video on Google Drive</a> if the player doesn't load.</p>
     </section>
 
     <section id="research" aria-labelledby="research-title">
       <h2 id="research-title">User research</h2>
-      <h3>Who we talked to and how</h3>
+      <h3>Who we talked to</h3>
+      <p>We interviewed Jonathan Godfrey, the first blind lecturer of statistics. <!-- TODO: how and when we interviewed him, and a quote. --></p>
+      <p>Then we ran cognitive walkthroughs over Zoom with two blind users, twice each. They used our site with their own screen readers and thought out loud. We recorded every session and went through the transcripts after.</p>
       <ul>
-        <li><strong>Jonathan Godfrey</strong>, the first blind lecturer of statistics: an interview about how blind statisticians work with charts and data.</li>
-        <li><strong>Avery</strong>, a blind participant: a cognitive walkthrough of our website with a screen reader over Zoom.</li>
-        <li><strong>Brandon</strong>, a blind participant who uses NVDA: two cognitive walkthroughs over Zoom, sharing his screen and his screen reader's audio while thinking aloud.</li>
+        <li><strong>Brandon</strong> uses NVDA in Firefox. He shared his screen and his screen reader's audio, so we heard exactly what he heard. His walkthroughs were on December 5 and December 9.</li>
+        <li><strong>Avery</strong> uses JAWS and NVDA with a braille display. On December 9 Avery joined Zoom from a phone and ran JAWS on a computer, so we couldn't see the screen. Avery read the page and told us what came up.</li>
       </ul>
-      <p>Recruiting was hard: we contacted many blind and low-vision organizations and individuals, and the university could not connect us with students. The few people we reached stayed engaged with us through the whole project.</p>
+      <p>Finding people was the hardest part. We wrote to a lot of blind and low-vision groups, and the university couldn't connect us with students. The people who did say yes stayed with us the whole quarter.</p>
 
       <h3>What they told us</h3>
       <blockquote>
         <p>"Headings are just the bread and butter of web navigation."</p>
-        <footer>Brandon, cognitive walkthrough</footer>
+        <footer>Brandon, December 5</footer>
+      </blockquote>
+      <blockquote>
+        <p>"Headings can be questions, but you just need to kind of make it short and sweet."</p>
+        <footer>Brandon, December 9</footer>
       </blockquote>
       <blockquote>
         <p>"Most of the time, I wouldn't be able to extract the data anyways from the PDFs, so I would literally just be starting asking questions about, like, what the heck is the data even saying?"</p>
-        <footer>Brandon, on what he would ask an AI</footer>
+        <footer>Brandon, December 5</footer>
       </blockquote>
       <blockquote>
-        <p>"If I'm only allowed to ask a preset amount of questions, like, the preloaded questions, then I don't think this edit field is needed."</p>
-        <footer>Brandon, on our first question box</footer>
+        <p>"I would want the table. I would want the more accessible table."</p>
+        <footer>Brandon, December 9, on what he'd look for first</footer>
       </blockquote>
       <blockquote>
-        <p>"It was a lot of mumbo jumbo on my end … I need this to be way… trim down."</p>
-        <footer>Brandon, on our first results summary</footer>
+        <p>"Like, month, apples, oranges, like, all is one word."</p>
+        <footer>Avery, December 9, on reading our CSV on a braille display without spaces after the commas</footer>
+      </blockquote>
+      <blockquote>
+        <p>"I like how you say the specific AI you're using."</p>
+        <footer>Avery, December 9</footer>
       </blockquote>
       <blockquote>
         <p>"Accessibility is different for everyone, so, like, what might be great for me isn't gonna be great for everyone."</p>
-        <footer>Brandon</footer>
+        <footer>Brandon, December 5</footer>
       </blockquote>
-      <!-- TODO: add quotes from Jonathan Godfrey and Avery (from the interview notes). -->
 
-      <h3>What we learned</h3>
+      <h3>What we took from it</h3>
       <ul>
-        <li>Screen-reader users move through a page by headings, so every part of the page needs a short heading, and buttons that only reveal text get in the way.</li>
-        <li>Real charts rarely come with their data: they arrive as images inside PDFs and web pages.</li>
-        <li>Plain language matters more than completeness: counts like "0 consistent, 3 conflicting" were hard to interpret.</li>
-        <li>People need to tell apart the original data, the checker's verdict, and anything written by AI.</li>
+        <li>People move through a page by headings. Every part needs a short one.</li>
+        <li>Buttons that only show more text slow people down.</li>
+        <li>Real charts almost never come with their data. They come as pictures in PDFs and on websites.</li>
+        <li>Plain words beat counts. "0 consistent, 3 conflicting" didn't mean much to anyone.</li>
+        <li>People want to know which part came from the data, which from our checker, and which from AI.</li>
+        <li>Some people read with a braille display and no audio, so the text itself has to read well, not just sound right.</li>
       </ul>
     </section>
 
@@ -166,96 +172,122 @@
 
     <section id="prototypes" aria-labelledby="prototypes-title">
       <h2 id="prototypes-title">Parallel prototypes</h2>
-      <p>Our blind participant asked us to make it easier to tell apart the original data, the rule-based checker's result, and the AI's explanations. We prototyped three ways to present verification results:</p>
+      <p>Brandon told us it was hard to tell apart three things on our page: the original data, what our checker found, and what the AI wrote. So we tried three ways to lay out the results.</p>
       <div class="grid3">
         <div class="card chosen">
-          <h3>i. Everything open under headings <span class="badge">Chosen</span></h3>
+          <h3>i. Everything open <span class="badge">Built</span></h3>
           <figure>
             <img src="images/proto-i-open.jpg" alt="Results section with a one-sentence verdict, a Copy all results button, and findings under headings, each with a Correct, from the data line.">
-            <figcaption>Verdict, then every finding with its correct value, then the data. Nothing to open.</figcaption>
+            <figcaption>Verdict, then every finding with the right value, then the data. Nothing to open.</figcaption>
           </figure>
-          <p>Tests whether clear headings are enough to tell data, verdict and AI apart when everything is shown together.</p>
+          <p>Are headings enough to tell the three parts apart when everything is on the page?</p>
         </div>
         <div class="card">
-          <h3>ii. Verdict first, buttons for details</h3>
+          <h3>ii. Checker first, buttons for the rest</h3>
           <figure>
             <img src="images/proto-ii-buttons.jpg" alt="Earlier results section where each finding is a button, followed by a row of buttons: Ask, Show summary, Show evidence, Suggested description, Copy report.">
-            <figcaption>Each finding is a button; evidence and explanations open in a response area.</figcaption>
+            <figcaption>Each finding is a button. The data and the AI open in a response box.</figcaption>
           </figure>
-          <p>Challenges the assumption that readers want every detail at once.</p>
+          <p>Do people want every detail at once, or is less better?</p>
         </div>
         <div class="card">
-          <h3>iii. Data first, then verdict, then AI</h3>
-          <!-- TODO: add a picture of version iii. -->
-          <div class="todo">Picture coming</div>
-          <p>Challenges the assumption that the checker should lead, so readers form their own judgment from the data first.</p>
+          <h3>iii. Data first, AI last</h3>
+          <figure>
+            <img src="images/proto-iii-data-first.jpg" alt="Mockup with the source data table at the top, followed by the results with their verdict.">
+            <figcaption>Mockup. The data table comes first, then the checker, then the AI.</figcaption>
+          </figure>
+          <p>Should the checker lead, or should people look at the data and judge for themselves first?</p>
         </div>
       </div>
-      <h3>What we chose and why</h3>
-      <p>We built version i. In version ii, Avery scanned past the findings because they looked like buttons and sat apart from their explanations, and Brandon said that once the explanation is on the page, "you probably don't need these buttons". Comparing the versions showed us that every extra button is one more stop for a screen reader, while headings let people jump straight to what they need. Building only one version would not have shown us that the buttons, not the content, were the barrier.</p>
-      <p>In the final version, the only buttons are actions (Check description, Ask, Compare, copy), each on its own line. Every part that uses AI is labeled "uses AI", and the tutorial at the top lists where AI is and is not used.</p>
+
+      <h3>What happened</h3>
+      <p>Avery and Brandon both used version ii in their first walkthroughs. Avery scrolled right past the findings because they looked like buttons, and their explanations sat somewhere else. Brandon said once the explanation is on the page, "you probably don't need these buttons". So we built version i.</p>
+      <p>On December 9 we described all three to Brandon and asked which order he'd want. He picked the data first: "I would immediately jump to this table." He'd put the AI questions next and the checker's report last. He also said the results and the accurate description do the same job and could be one section, and that the report could be its own page.</p>
+      <h3>What comparing taught us</h3>
+      <p>We thought the checker's verdict was the main thing. For Brandon it wasn't. He came for the data in a form he can read, and the verdict was the extra. We only saw this because we put the three side by side and asked him to choose. If we had built one version and tested it, he would have given us notes on that one. So the next version will try the data first, and maybe split the report onto its own page.</p>
     </section>
 
     <section id="goals" aria-labelledby="goals-title">
       <h2 id="goals-title">Design goals</h2>
       <table class="stack">
-        <caption>Our design goals and how the final system reflects them</caption>
-        <thead><tr><th scope="col">Goal</th><th scope="col">How Blindata reflects it</th><th scope="col">Where it falls short</th></tr></thead>
+        <caption>Our goals, what we built, and where it falls short</caption>
+        <thead><tr><th scope="col">Goal</th><th scope="col">What we built</th><th scope="col">Where it falls short</th></tr></thead>
         <tbody>
-          <tr><th scope="row" data-l="Goal">Verify a description without sighted help</th>
-            <td data-l="How Blindata reflects it">A rule-based checker compares each statement with the numbers and gives the correct value for every mistake, with no AI involved.</td>
-            <td data-l="Where it falls short">It covers peaks, lowest points, trends, units, numbers and missing series. A number is only checked for whether it appears in the data, not whether it belongs to the right month.</td></tr>
-          <tr><th scope="row" data-l="Goal">Keep data, verdict and AI clearly apart</th>
-            <td data-l="How Blindata reflects it">Separate sections for results, the accurate description and source data; every AI feature is labeled and AI answers never change the checker's verdict.</td>
-            <td data-l="Where it falls short">AI answers can still be wrong, and readers have to check them against the data table themselves.</td></tr>
-          <tr><th scope="row" data-l="Goal">Easy to navigate with a screen reader</th>
-            <td data-l="How Blindata reflects it">A tutorial at the top, short headings at four levels, a spoken verdict when the check finishes, and answers placed right under each question.</td>
-            <td data-l="Where it falls short">Tested with two screen-reader users so far; one had trouble pressing the main button in NVDA's browse mode, which we have not reproduced.</td></tr>
+          <tr><th scope="row" data-l="Goal">Check a description without sighted help</th>
+            <td data-l="What we built">The checker goes claim by claim and gives the right value for every mistake. No AI.</td>
+            <td data-l="Where it falls short">It knows peaks, lows, trends, units, numbers and missing series. For a number, it only checks that it's somewhere in the data, not that it goes with the right month.</td></tr>
+          <tr><th scope="row" data-l="Goal">Keep data, checker and AI apart</th>
+            <td data-l="What we built">Separate sections for results, the accurate description and the source data. Every AI part is labeled, and AI never changes the checker's verdict.</td>
+            <td data-l="Where it falls short">The AI can be wrong. You still have to check it against the table. Our labels also made some headings too long (see below).</td></tr>
+          <tr><th scope="row" data-l="Goal">Easy with a screen reader</th>
+            <td data-l="What we built">A short tutorial, short headings, landmarks, a spoken verdict when the check is done, and the answer right under the question.</td>
+            <td data-l="Where it falls short"><span class="partial">Partly.</span> Brandon heard some headings twice, and Avery heard the verdict before the Results heading. We tested with two people.</td></tr>
           <tr><th scope="row" data-l="Goal">Work with charts the way people find them</th>
-            <td data-l="How Blindata reflects it">Accepts tables, spreadsheets, JSON and Vega-Lite; the AI reads values from a chart image or a PDF page; the extension finds charts on a web page.</td>
-            <td data-l="Where it falls short"><span class="partial">Partly.</span> Values read from images are estimates, the extension is Chrome-only and has no AI, and it cannot yet read charts inside PDFs open in the browser.</td></tr>
+            <td data-l="What we built">Tables, spreadsheets, JSON, Vega-Lite, a chart picture or a PDF page. The extension finds charts on a web page.</td>
+            <td data-l="Where it falls short"><span class="partial">Partly.</span> Values read from pictures are guesses. Avery couldn't get an image out of an email to upload it. The extension only works in Chrome.</td></tr>
         </tbody>
       </table>
     </section>
 
     <section id="usability" aria-labelledby="usability-title">
       <h2 id="usability-title">Usability test findings</h2>
-      <p>We ran cognitive walkthroughs with Avery and Brandon, who used our website with their screen readers while thinking aloud.</p>
+      <h3>Round 1, early December</h3>
+      <p>Avery and Brandon tried the first version. We changed all of this before round 2.</p>
       <table class="stack">
-        <caption>Where participants hesitated or got stuck, and what we changed</caption>
-        <thead><tr><th scope="col">Finding</th><th scope="col">Who</th><th scope="col">What we changed</th></tr></thead>
+        <caption>Round 1: where people got stuck, and what we changed</caption>
+        <thead><tr><th scope="col">What happened</th><th scope="col">Who</th><th scope="col">What we changed</th></tr></thead>
         <tbody>
-          <tr><td data-l="Finding">Hard to get oriented: he had to read the page line by line to find the first action.</td><td data-l="Who">Avery</td><td data-l="What we changed">A "How to use this page" tutorial at the top with a map of every section.</td></tr>
-          <tr><td data-l="Finding">The heading "All source data" was vague.</td><td data-l="Who">Avery</td><td data-l="What we changed">Renamed to "Source data", with "Data table" and "Bar chart" subheadings.</td></tr>
-          <tr><td data-l="Finding">Could not find the correct result: findings looked like buttons and sat apart from their explanations.</td><td data-l="Who">Avery</td><td data-l="What we changed">Findings shown open under headings, each with a "Correct, from the data" line, and a plain verdict at the top.</td></tr>
-          <tr><td data-l="Finding">Titles and paragraphs were read twice, and the chart's month labels ran into its description.</td><td data-l="Who">Brandon</td><td data-l="What we changed">Removed duplicate text, hid the chart's drawn labels from screen readers, and gave the chart its own heading and text description.</td></tr>
-          <tr><td data-l="Finding">He wanted to get data out of a long PDF, which the tool could not do.</td><td data-l="Who">Brandon</td><td data-l="What we changed">"Read it from a chart image or PDF": the AI reads one PDF page's chart into the data box.</td></tr>
-          <tr><td data-l="Finding">Headings were several lines long or written as questions.</td><td data-l="Who">Brandon</td><td data-l="What we changed">Short section titles as headings; questions and answers are level 4 headings under "Ask about the data".</td></tr>
-          <tr><td data-l="Finding">A free-text box that only accepted preset commands was misleading, and buttons sat on the same line as the box.</td><td data-l="Who">Brandon</td><td data-l="What we changed">A list of questions with an Ask button, a real AI question box, and every button on its own line.</td></tr>
+          <tr><td data-l="What happened">Had to read the page line by line to find where to start.</td><td data-l="Who">Avery</td><td data-l="What we changed">Added "How to use this page" at the top.</td></tr>
+          <tr><td data-l="What happened">"All source data" was a confusing heading.</td><td data-l="Who">Avery</td><td data-l="What we changed">Now "Source data", with "Data table" and "Bar chart" under it.</td></tr>
+          <tr><td data-l="What happened">Couldn't find the correct result. The findings looked like buttons.</td><td data-l="Who">Avery</td><td data-l="What we changed">Findings are open under headings, each with "Correct, from the data", and a plain verdict on top.</td></tr>
+          <tr><td data-l="What happened">Things got read twice. The chart's month labels ran into its description.</td><td data-l="Who">Brandon</td><td data-l="What we changed">Hid the chart's labels from screen readers and gave the chart its own heading.</td></tr>
+          <tr><td data-l="What happened">Wanted to get data out of a long PDF.</td><td data-l="Who">Brandon</td><td data-l="What we changed">Added "Read it from a chart image or PDF". The AI reads one page into the data box.</td></tr>
+          <tr><td data-l="What happened">Headings were long or written as questions.</td><td data-l="Who">Brandon</td><td data-l="What we changed">Short section titles. Each question and answer gets a level 4 heading.</td></tr>
+          <tr><td data-l="What happened">The question box only took fixed commands, which was misleading.</td><td data-l="Who">Brandon</td><td data-l="What we changed">A dropdown of questions with no AI, a real AI question box, and every button on its own line.</td></tr>
         </tbody>
       </table>
-      <!-- TODO: add findings from the second walkthrough with Brandon (December 9). -->
-      <h3>What we would change next</h3>
+
+      <h3>Round 2, December 9</h3>
+      <p>Both liked the new version a lot more. Brandon: "Once you kind of figure out what the navigation to the website… you can easily fly around the page." He noticed we already had landmarks. Avery liked that we say exactly what the checker looks at. Here's what still got in the way.</p>
+      <table class="stack">
+        <caption>Round 2: what still got in the way, and what we'll change</caption>
+        <thead><tr><th scope="col">What happened</th><th scope="col">Who</th><th scope="col">What we'll change</th></tr></thead>
+        <tbody>
+          <tr><td data-l="What happened">The "uses AI" and "No AI" tags made headings four lines long, and the screen reader read out the brackets.</td><td data-l="Who">Brandon</td><td data-l="What we'll change">Take the tags out of the headings and say it in one line under them.</td></tr>
+          <tr><td data-l="What happened">Section headings were read twice.</td><td data-l="Who">Brandon</td><td data-l="What we'll change">Find and remove the duplicate.</td></tr>
+          <tr><td data-l="What happened">The same answer showed up twice, under the question and in the list at the bottom.</td><td data-l="Who">Brandon</td><td data-l="What we'll change">Keep one copy. Put the saved questions at heading level 5 and answers at level 6, so you can jump to them.</td></tr>
+          <tr><td data-l="What happened">The AI read a table from page 3 of his research paper, but one cell was empty and the check stopped with "could not convert empty string to a number".</td><td data-l="Who">Brandon</td><td data-l="What we'll change">Allow empty cells and say which ones are missing.</td></tr>
+          <tr><td data-l="What happened">Wants the data table first and the instructions on their own page.</td><td data-l="Who">Brandon</td><td data-l="What we'll change">Try the data-first layout from version iii, with a link to instructions at the top.</td></tr>
+          <tr><td data-l="What happened">"Check finished" was read before the Results heading, at the end of section 1.</td><td data-l="Who">Avery</td><td data-l="What we'll change">Move the announcement so it comes with the Results heading.</td></tr>
+          <tr><td data-l="What happened">Our CSV example has no spaces after commas, so on a braille display a row reads as one word.</td><td data-l="Who">Avery</td><td data-l="What we'll change">Add a space after each comma automatically.</td></tr>
+          <tr><td data-l="What happened">Asked what the bar chart is for, since it only repeats the table.</td><td data-l="Who">Avery</td><td data-l="What we'll change">Remove the picture, keep the text description, and let people copy the table.</td></tr>
+          <tr><td data-l="What happened">Couldn't save an image from Thunderbird with JAWS to upload it, and didn't know which formats work.</td><td data-l="Who">Avery</td><td data-l="What we'll change">List the formats next to the upload, and let people paste an image.</td></tr>
+          <tr><td data-l="What happened">"This is not an error" for claims we can't check sounded too sure.</td><td data-l="Who">Avery</td><td data-l="What we'll change">Change it to "this may or may not be an error".</td></tr>
+          <tr><td data-l="What happened">Couldn't tell where the tutorial ends and the tool starts.</td><td data-l="Who">Avery</td><td data-l="What we'll change">Add a clear line between them.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>What we'd change next</h3>
       <ul>
-        <li>Test with more blind and low-vision users, since one person's needs are not everyone's.</li>
-        <li>Make the extension work in Firefox and read charts inside PDFs open in the browser, and publish it so it installs in one click.</li>
-        <li>Check that each number in a description belongs to the right category, not only that it appears in the data.</li>
-        <li>Show how sure the AI is about values it read from an image, and let readers correct them easily.</li>
+        <li>Talk to more people. Two testers isn't enough.</li>
+        <li>Find out how people actually get charts: from PDFs, websites, email. Avery couldn't get one image into our page, so uploads need more thought.</li>
+        <li>Make the extension work in Firefox and put it in the Chrome Web Store. Right now you have to load it by hand.</li>
+        <li>Check that each number belongs to the right month, not only that it's in the data.</li>
       </ul>
     </section>
 
     <section id="team" aria-labelledby="team-title">
       <h2 id="team-title">Team</h2>
-      <p>Masha Koldubaeva, Colene Agbo and Iris Li, UCLA CS 188, Fall 2026.</p>
+      <p>Masha Koldubaeva, Colene Agbo and Iris Li. UCLA CS 188, Fall 2026.</p>
       <ul>
-        <li><a href="https://github.com/ucla-cs188-fall26/blindata">Source code and installation instructions</a></li>
-        <li><a href="https://drive.google.com/file/d/1WkjemGFgnS0aENVtWDRkFUUYJEekb6f9/view">Our zine about the project</a></li>
+        <li><a href="https://github.com/ucla-cs188-fall26/blindata">Code and setup instructions</a></li>
+        <li><a href="https://drive.google.com/file/d/1WkjemGFgnS0aENVtWDRkFUUYJEekb6f9/view">Our zine</a></li>
       </ul>
     </section>
   </main>
 
   <footer class="site">
-    <div class="wrap">Blindata is a student prototype. Its checks are rule-based and do not guarantee that a description is fully correct.</div>
+    <div class="wrap">Blindata is a student prototype. The checks are rules, and they don't promise a description is fully right.</div>
   </footer>
 </body>
 </html>
