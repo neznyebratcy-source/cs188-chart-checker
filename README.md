@@ -16,121 +16,63 @@ The project has three front ends that share the same rule-based checker:
 | **Chrome extension** (`extension/`) | Load unpacked in Chrome or Edge; try it without installing at <https://ucla-cs188-fall26.github.io/blindata/try-extension/> | None |
 | **Python app** (`agent_web.py`) | Runs on your computer at `http://127.0.0.1:8765` (sections 1 to 8 below) | Optional OpenAI model |
 
-## Use it online
+## Quick start for graders
 
-No download, account or key is needed.
+There are two ways to run Blindata. Both cover the two core scenarios: check a
+chart description, then look into a mistake and ask questions about the data.
+Option A takes about a minute. Option B takes about five.
 
-- **Checker:** <https://ucla-cs188-fall26.github.io/blindata/app/>. Pick an
-  example or paste a chart's data and description, then press
-  **Check description**. A tutorial at the top explains every section, and
-  says which parts use AI and which do not.
-- **Extension preview:** <https://ucla-cs188-fall26.github.io/blindata/try-extension/>.
-  A sample article with four charts and the extension's real side panel beside
-  it, so it can be tried in any browser, including Firefox with a screen reader.
-- **Project home:** <https://ucla-cs188-fall26.github.io/blindata/> with the
-  problem statement and links to both.
+### Option A: online, nothing to install
 
-## The web page (`web/`)
+1. Open <https://ucla-cs188-fall26.github.io/blindata/app/> in any browser.
+2. **Scenario 1, check a description.** The example "Fruit sales, description
+   with mistakes" is already loaded. Press **Check description** at the end of
+   section 1. Expect: "This description has 3 mistakes. The correct values are
+   listed below. Also: 1 cannot be checked with numbers."
+3. **Scenario 2, look into a mistake and ask about the data.** Under
+   **2. Results**, every mistake has a "Correct, from the data" line. In
+   **4. Ask about the data**:
+   - **Choose a question** (no AI): keep "What are the mistakes in the
+     description?" and press **Ask**. The answer appears right under it.
+   - **Compare two categories** (no AI): keep Jan and Feb and press
+     **Compare**. Expect "For apples, Jan is 10 and Feb is 14. Change from Jan
+     to Feb: 4; percentage change: 40.0%."
+   - **Ask the AI a question** (Claude, no account or key needed): type, for
+     example, "Which month had the most apples?" and press **Ask the AI**.
+   **5. Source data** shows the original table.
 
-`web/app.html` is the whole page: HTML, styles and the page script. It reuses
-`web/checker.js`, the JavaScript port of `checker.py`. Its sections are:
+A tutorial at the top of the page explains every section. The Chrome extension
+can be tried the same way at <https://ucla-cs188-fall26.github.io/blindata/try-extension/>.
+The project website is <https://ucla-cs188-fall26.github.io/blindata/>.
 
-1. **Enter the chart data and description**: examples, data format, data file,
-   and **No data? Read it from a chart image or PDF** (AI).
-2. **Results**: a plain-language verdict, then findings grouped as Mistakes,
-   Missing from the description, Cannot be checked and Correct statements. Each
-   mistake has a "Correct, from the data" line. **Copy all results** copies the
-   whole report.
-3. **Accurate description**: written from the data by rules, without AI.
-4. **Ask about the data**: **Ask the AI a question** (AI), **Choose a question**
-   and **Compare two categories** (no AI). Each answer appears right under the
-   question and is also kept in "All questions and answers".
-5. **Source data**: the data table and a text description of the bar chart.
+### Option B: on your computer
 
-Everything is shown open under headings (h1 to h4) for screen-reader heading
-navigation; the only buttons are actions (Check description, Ask, Compare, copy).
+You need Python 3.9 or newer and Git. No pip packages, no Node.js, no API key.
 
-### Where the AI comes from
-
-The checker itself never uses AI. The two AI features (typed questions, and
-reading values from a chart image or one PDF page) call Claude
-(`claude-sonnet-5-5`) in one of three ways, chosen automatically:
-
-| Where the page runs | How AI works |
-| --- | --- |
-| GitHub Pages (normal case) | Through the Cloudflare Worker in [`server/`](server/README.md), which keeps the Claude API key as a secret. The page's `AI_PROXY_URL` constant points to it. |
-| As a Claude artifact | On the viewer's own Claude account (the page asks permission first). |
-| Anywhere with `AI_PROXY_URL` empty | A **Turn on AI for testing** box takes a Claude API key that stays only in that tab's memory. |
-
-PDF pages are drawn with pdf.js (`web/vendor/`, Apache-2.0) and sent as an
-image. Values read from an image are estimates, and the page says so.
-
-### Build and publish
-
-The page is published from `docs/`, which GitHub Pages serves. After changing
-`web/app.html`, `web/checker.js` or anything in `extension/`, rebuild and commit
-the generated files:
+On macOS or Linux:
 
 ```bash
-node web/build.js
+git clone https://github.com/ucla-cs188-fall26/blindata.git
+cd blindata
+BLINDATA_AGENT_MODE=rules python3 agent_web.py
 ```
 
-It writes `docs/app/` (the checker page plus pdf.js), `docs/try-extension/`
-(the extension preview, built from `extension/demo/demo.html` and
-`extension/panel.*`), and `web/dist/` for local testing (not committed).
-To try the published version locally:
+On Windows PowerShell:
 
-```bash
-python3 -m http.server 8770 --bind 127.0.0.1 --directory docs
+```powershell
+git clone https://github.com/ucla-cs188-fall26/blindata.git
+cd blindata
+$env:BLINDATA_AGENT_MODE = 'rules'
+python agent_web.py
 ```
 
-Then open <http://127.0.0.1:8770/app/>. The AI server accepts requests from
-GitHub Pages and from `http://127.0.0.1:8770`, so AI works locally on that port.
+Open <http://127.0.0.1:8765> and follow [section 4](#4-complete-an-end-to-end-example)
+for both scenarios. Sections 1 to 8 below explain every step in detail.
 
-`web/checker.js` and `extension/checker.js` must stay identical:
-
-```bash
-cp web/checker.js extension/checker.js
-```
-
-### Run the web tests
-
-```bash
-node web/test.js
-```
-
-This checks `web/checker.js` against the same cases and examples as the Python
-checker. It needs Node.js but no packages and no network.
-
-## Run the project website locally
-
-The project website (`docs/`) has the problem statement and links to the
-checker and the extension preview. Open
-[`docs/index.html`](docs/index.html) directly in a browser, or serve it locally
-with these steps.
-
-1. Clone the repository and enter its folder. If you already have a copy,
-   open a terminal in that folder.
-
-   ```bash
-   git clone https://github.com/ucla-cs188-fall26/blindata.git
-   cd blindata
-   ```
-
-2. Start the static server. On Windows, use `python` in place of `python3`.
-
-   ```bash
-   python3 -m http.server 8770 --bind 127.0.0.1 --directory docs
-   ```
-
-3. Open [http://127.0.0.1:8770/](http://127.0.0.1:8770/) in your browser.
-   Press **Ctrl+C** in the terminal to stop the server.
-
-GitHub Pages is turned on (**Settings → Pages**: **Deploy from a branch**,
-**main**, **/docs**). Every push to `main` republishes the site within a couple
-of minutes at <https://ucla-cs188-fall26.github.io/blindata/>.
-
-To run the interactive checker and agent, see [Start the web app offline](#3-start-the-web-app-offline).
+To run the public web page from Option A offline instead, start
+`python3 -m http.server 8770 --bind 127.0.0.1 --directory docs` in the same
+folder and open <http://127.0.0.1:8770/app/>. Everything except the two AI parts
+works without internet.
 
 ## 1. Install the prerequisites
 
@@ -380,6 +322,111 @@ The Python web server is a local prototype bound to `127.0.0.1`; it is not
 configured for public hosting. For the public version, use the web page on
 GitHub Pages. See [README_AGENT.md](README_AGENT.md) for agent architecture,
 data handling, and further limitations.
+
+## For developers
+
+The sections below are for changing and publishing the code. Graders do not need them.
+
+## The web page (`web/`)
+
+`web/app.html` is the whole page: HTML, styles and the page script. It reuses
+`web/checker.js`, the JavaScript port of `checker.py`. Its sections are:
+
+1. **Enter the chart data and description**: examples, data format, data file,
+   and **No data? Read it from a chart image or PDF** (AI).
+2. **Results**: a plain-language verdict, then findings grouped as Mistakes,
+   Missing from the description, Cannot be checked and Correct statements. Each
+   mistake has a "Correct, from the data" line. **Copy all results** copies the
+   whole report.
+3. **Accurate description**: written from the data by rules, without AI.
+4. **Ask about the data**: **Ask the AI a question** (AI), **Choose a question**
+   and **Compare two categories** (no AI). Each answer appears right under the
+   question and is also kept in "All questions and answers".
+5. **Source data**: the data table and a text description of the bar chart.
+
+Everything is shown open under headings (h1 to h4) for screen-reader heading
+navigation; the only buttons are actions (Check description, Ask, Compare, copy).
+
+### Where the AI comes from
+
+The checker itself never uses AI. The two AI features (typed questions, and
+reading values from a chart image or one PDF page) call Claude
+(`claude-sonnet-5-5`) in one of three ways, chosen automatically:
+
+| Where the page runs | How AI works |
+| --- | --- |
+| GitHub Pages (normal case) | Through the Cloudflare Worker in [`server/`](server/README.md), which keeps the Claude API key as a secret. The page's `AI_PROXY_URL` constant points to it. |
+| As a Claude artifact | On the viewer's own Claude account (the page asks permission first). |
+| Anywhere with `AI_PROXY_URL` empty | A **Turn on AI for testing** box takes a Claude API key that stays only in that tab's memory. |
+
+PDF pages are drawn with pdf.js (`web/vendor/`, Apache-2.0) and sent as an
+image. Values read from an image are estimates, and the page says so.
+
+### Build and publish
+
+The page is published from `docs/`, which GitHub Pages serves. After changing
+`web/app.html`, `web/checker.js` or anything in `extension/`, rebuild and commit
+the generated files:
+
+```bash
+node web/build.js
+```
+
+It writes `docs/app/` (the checker page plus pdf.js), `docs/try-extension/`
+(the extension preview, built from `extension/demo/demo.html` and
+`extension/panel.*`), and `web/dist/` for local testing (not committed).
+To try the published version locally:
+
+```bash
+python3 -m http.server 8770 --bind 127.0.0.1 --directory docs
+```
+
+Then open <http://127.0.0.1:8770/app/>. The AI server accepts requests from
+GitHub Pages and from `http://127.0.0.1:8770`, so AI works locally on that port.
+
+`web/checker.js` and `extension/checker.js` must stay identical:
+
+```bash
+cp web/checker.js extension/checker.js
+```
+
+### Run the web tests
+
+```bash
+node web/test.js
+```
+
+This checks `web/checker.js` against the same cases and examples as the Python
+checker. It needs Node.js but no packages and no network.
+
+## Run the project website locally
+
+The project website (`docs/`) has the problem statement and links to the
+checker and the extension preview. Open
+[`docs/index.html`](docs/index.html) directly in a browser, or serve it locally
+with these steps.
+
+1. Clone the repository and enter its folder. If you already have a copy,
+   open a terminal in that folder.
+
+   ```bash
+   git clone https://github.com/ucla-cs188-fall26/blindata.git
+   cd blindata
+   ```
+
+2. Start the static server. On Windows, use `python` in place of `python3`.
+
+   ```bash
+   python3 -m http.server 8770 --bind 127.0.0.1 --directory docs
+   ```
+
+3. Open [http://127.0.0.1:8770/](http://127.0.0.1:8770/) in your browser.
+   Press **Ctrl+C** in the terminal to stop the server.
+
+GitHub Pages is turned on (**Settings → Pages**: **Deploy from a branch**,
+**main**, **/docs**). Every push to `main` republishes the site within a couple
+of minutes at <https://ucla-cs188-fall26.github.io/blindata/>.
+
 
 ## Repository layout
 
