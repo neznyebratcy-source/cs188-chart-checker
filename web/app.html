@@ -13,7 +13,7 @@
     label {display: block; font-weight: 650; margin: 1rem 0 .35rem}
     input, select, textarea, button {font: inherit}
     input, select, textarea {box-sizing: border-box; width: 100%; border: 2px solid #777; border-radius: .25rem; padding: .5rem}
-    button {cursor: pointer; background: #1249a6; color: white; border: 2px solid #1249a6; border-radius: .25rem; padding: .45rem .8rem; margin: .35rem .35rem .35rem 0; min-height: 44px}
+    button {cursor: pointer; background: #1249a6; color: white; border: 2px solid #1249a6; border-radius: .25rem; padding: .45rem .8rem; margin: .5rem 0; min-height: 44px; display: block}
     button.is-last-activated {border-color: #ffbf47; box-shadow: 0 0 0 2px #202020}
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px; box-shadow: 0 0 0 2px #202020}
     h2 button.toggle, h3 button.toggle {all: unset; cursor: pointer; display: flex; gap: .5rem; align-items: baseline; width: 100%}
@@ -59,7 +59,7 @@
         <ol>
           <li>In section 1, choose an example, or paste your own chart data and the description you want to check.</li>
           <li>Press the <strong>Check description</strong> button at the end of section 1.</li>
-          <li>Your focus moves to section 2, Results. It starts with a one-sentence verdict, then lists every finding with the correct value from the data.</li>
+          <li>You hear a short verdict, and your focus moves to section 2, Results. It lists every mistake with the correct value from the data.</li>
           <li>Read on through sections 3 to 5. Everything is already shown, nothing else needs to be pressed.</li>
         </ol>
         <h3>Where everything is</h3>
@@ -68,14 +68,14 @@
           <li><strong>1. Enter the chart data and description:</strong> example menu, data format, file upload, data box, description box, Check description button.</li>
           <li><strong>2. Results:</strong> the verdict, a Copy all results button, then the findings grouped by type.</li>
           <li><strong>3. Accurate description:</strong> a correct description written from the data, with a Copy button.</li>
-          <li><strong>4. Ask about the data:</strong> read the values for one month or bar, compare two of them, or type a question.</li>
-          <li><strong>5. Source data:</strong> the full data table and a bar chart of it.</li>
+          <li><strong>4. Ask about the data:</strong> pick a question from a list, or compare two categories. Each question and answer gets its own heading.</li>
+          <li><strong>5. Source data:</strong> the data table, then a text description of the bar chart, each under its own heading.</li>
         </ul>
         <h3>What the result types mean</h3>
         <dl>
-          <dt>Conflicts with the data</dt><dd>The description says something the numbers prove wrong, for example the wrong peak month. The finding gives the correct value.</dd>
-          <dt>Consistent with the data</dt><dd>The statement matches the numbers.</dd>
-          <dt>Cannot be checked with the data</dt><dd>The data cannot prove or disprove it, for example a reason ("because of a campaign"), a prediction, or an opinion. This is not an error.</dd>
+          <dt>Mistakes</dt><dd>The description says something the numbers prove wrong, for example the wrong peak month. Each mistake gives the correct value.</dd>
+          <dt>Correct statements</dt><dd>The statement matches the numbers.</dd>
+          <dt>Cannot be checked</dt><dd>The data cannot prove or disprove it, for example a reason ("because of a campaign"), a prediction, or an opinion. This is not an error.</dd>
           <dt>Missing from the description</dt><dd>Something important in the data, such as a whole data series, is never mentioned.</dd>
         </dl>
       </div>
@@ -117,6 +117,7 @@
         </div>
         <button type="submit">Check description</button>
       </form>
+      <p id="check-status" class="sr-only" role="status" aria-live="polite"></p>
       <p id="error" role="alert"></p>
     </section>
 
@@ -125,7 +126,7 @@
         <h2 id="results-title" tabindex="-1"><button class="toggle" type="button" aria-expanded="true" aria-controls="results-body"><span>2. Results</span><span class="state" aria-hidden="true">Hide</span></button></h2>
         <div id="results-body">
           <p id="verdict" class="callout"></p>
-          <p class="note">No conflicts does not prove a description is fully correct. The checker covers peaks, lowest points, overall trends, numbers, units and missing data series.</p>
+          <p class="note">Finding no mistakes does not prove a description is complete. The checker looks at peaks, lowest points, overall trends, numbers, units and missing data series.</p>
           <button id="copy-all-button" type="button">Copy all results</button>
           <p id="copy-all-status" class="note" role="status" aria-live="polite"></p>
           <div id="findings"></div>
@@ -145,33 +146,24 @@
       <section aria-labelledby="ask-title">
         <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="ask-body"><span id="ask-title">4. Ask about the data</span><span class="state" aria-hidden="true">Hide</span></button></h2>
         <div id="ask-body">
-          <p class="note">Answers appear under "Answer" at the end of this section and are read out automatically.</p>
-          <h3>What is in one month or bar</h3>
-          <form id="point-form">
-            <label for="point-label">Category</label>
-            <select id="point-label"></select>
-            <button type="submit">Read values</button>
+          <p class="note">Pick a question and press Ask. The answer is read out and added under "Questions and answers".</p>
+          <h3>Choose a question</h3>
+          <form id="preset-form">
+            <label for="preset">Question</label>
+            <select id="preset"></select>
+            <button type="submit">Ask</button>
           </form>
           <h3>Compare two categories</h3>
           <form id="compare-form">
-            <div class="row">
-              <div><label for="compare-a">First</label><select id="compare-a"></select></div>
-              <div><label for="compare-b">Second</label><select id="compare-b"></select></div>
-            </div>
+            <label for="compare-a">First</label><select id="compare-a"></select>
+            <label for="compare-b">Second</label><select id="compare-b"></select>
             <button type="submit">Compare</button>
           </form>
-          <h3>Common questions</h3>
-          <div id="preset-buttons"></div>
-          <h3>Type your own question</h3>
-          <form id="ask-form">
-            <label for="question">Question</label>
-            <input id="question" name="question" type="text" autocomplete="off" aria-describedby="question-note">
-            <p id="question-note" class="note">For example: why 1, compare apples Feb and Mar, maximum oranges.</p>
-            <button type="submit">Ask</button>
-          </form>
-          <h3>Answer</h3>
-          <div id="answer" role="status" aria-live="polite" aria-atomic="true"></div>
-          <button id="copy-response-button" type="button">Copy answer</button>
+          <h3>Questions and answers</h3>
+          <p class="note">The newest question is first. Each question is a level 4 heading with its answer under it.</p>
+          <div id="answer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+          <div id="history"><p class="note" id="history-empty">No questions asked yet.</p></div>
+          <button id="copy-response-button" type="button">Copy latest answer</button>
           <p id="copy-response-status" class="note" role="status" aria-live="polite"></p>
         </div>
       </section>
@@ -180,9 +172,11 @@
         <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="data-body"><span id="data-title">5. Source data</span><span class="state" aria-hidden="true">Hide</span></button></h2>
         <div id="data-body">
           <p class="note">Values used in the latest answer are outlined in the table and the chart.</p>
+          <h3>Data table</h3>
           <div class="scroll"><table id="data-table"></table></div>
-          <svg id="chart" class="chart" role="img" aria-labelledby="chart-label"></svg>
-          <p id="chart-label" class="note"></p>
+          <h3>Bar chart</h3>
+          <p id="chart-label"></p>
+          <svg id="chart" class="chart" aria-hidden="true" focusable="false"></svg>
           <ul id="chart-key" class="key" aria-hidden="true"></ul>
         </div>
       </section>
@@ -206,8 +200,8 @@
     readme: ['csv', 'Month,Sales\nJan,100\nFeb,120\nMar,90\nApr,150', 'Sales peak in March. Sales rise overall.'],
     wrong: ['csv', FRUIT, WRONG], correct: ['csv', FRUIT, CORRECT], vega: ['json', VEGA, WRONG], blank: ['csv', '', ''],
   };
-  const GROUPS = [['contradicted', 'Conflicts with the data'], ['missing', 'Missing from the description'],
-    ['unverifiable', 'Cannot be checked with the data'], ['verified', 'Consistent with the data']];
+  const GROUPS = [['contradicted', 'Mistakes'], ['missing', 'Missing from the description'],
+    ['unverifiable', 'Cannot be checked'], ['verified', 'Correct statements']];
   const KIND_TITLE = { maximum: 'Peak', minimum: 'Lowest point', trend: 'Overall trend', value: 'Number', unit: 'Unit', completeness: 'Missing series', claim: 'Statement' };
   const COLORS = ['#1249a6', '#b5530a', '#5b6470', '#202020'];
   let agent = null, hits = new Set();
@@ -234,16 +228,19 @@
     });
   });
 
-  function showResult(result) {
-    el('answer').textContent = result.answer;
+  let lastAnswer = '';
+  // Each question becomes a level 4 heading with its answer under it, newest first.
+  function showResult(result, question) {
+    lastAnswer = result.answer;
+    el('answer').textContent = `${question}. ${result.answer}`;
+    const empty = el('history-empty');
+    if (empty) empty.remove();
+    const entry = make('div', null, 'finding');
+    entry.append(make('h4', question), make('p', result.answer));
+    entry.lastChild.style.whiteSpace = 'pre-wrap';
+    el('history').prepend(entry);
     hits = new Set((result.evidence || []).map((r) => r.series + '|' + r.label));
     renderData();
-  }
-
-  function ask(question) {
-    if (!agent) return;
-    error.textContent = '';
-    showResult(agent.ask(String(question || '').trim()));
   }
 
   async function copyText(text, statusId, label) {
@@ -276,7 +273,7 @@
     let main;
     if (finding.kind === 'maximum') main = `The highest value for ${name} is ${fmt(mx)}, in ${at(mx)}.`;
     else if (finding.kind === 'minimum') main = `The lowest value for ${name} is ${fmt(mn)}, in ${at(mn)}.`;
-    else if (finding.kind === 'trend') main = `${name} ${last > first ? 'goes up' : last < first ? 'goes down' : 'stays flat'} overall, from ${fmt(first)} in ${L[0]} to ${fmt(last)} in ${L[L.length - 1]}.`;
+    else if (finding.kind === 'trend') main = `${name}: ${last > first ? 'up' : last < first ? 'down' : 'flat'} overall, from ${fmt(first)} in ${L[0]} to ${fmt(last)} in ${L[L.length - 1]}.`;
     else main = '';
     return cap(`${main} All values for ${name}: ${L.map((l, i) => `${l} ${fmt(v[i])}`).join(', ')}.`.trim());
   }
@@ -286,10 +283,13 @@
     const bad = count('contradicted');
     const verdict = el('verdict');
     verdict.className = 'callout ' + (bad ? 'bad' : 'good');
+    const n = (k, one, many) => `${count(k)} ${count(k) === 1 ? one : many}`;
+    const extra = [count('verified') && n('verified', 'statement is correct', 'statements are correct'),
+      count('unverifiable') && n('unverifiable', 'cannot be checked with numbers', 'cannot be checked with numbers'),
+      count('missing') && n('missing', 'thing in the data is not mentioned', 'things in the data are not mentioned')].filter(Boolean);
     verdict.textContent = (bad
-      ? `Do not trust this description as written: ${bad} ${bad === 1 ? 'statement conflicts' : 'statements conflict'} with the data. The correct values are listed under "Conflicts with the data", and section 3 has an accurate description. `
-      : 'No statement in this description conflicts with the data. ') +
-      `In total: ${count('contradicted')} conflicting, ${count('verified')} consistent, ${count('unverifiable')} cannot be checked, ${count('missing')} missing.`;
+      ? `This description has ${bad === 1 ? '1 mistake' : bad + ' mistakes'}. The correct values are listed below. `
+      : 'No mistakes found. ') + (extra.length ? `Also: ${extra.join(', ')}.` : '');
     const parent = el('findings');
     parent.replaceChildren();
     for (const [status, title] of GROUPS) {
@@ -314,35 +314,35 @@
     if (!agent.findings.length) parent.appendChild(make('p', 'The checker found no statements it could compare with the data.'));
   }
 
+  let presets = [];
   function fillSelects() {
     const options = (select, selected) => {
       select.replaceChildren(...agent.labels.map((l) => { const o = make('option', l); o.value = l; return o; }));
       select.value = selected;
     };
-    options(el('point-label'), agent.labels[0]);
     options(el('compare-a'), agent.labels[0]);
     options(el('compare-b'), agent.labels[Math.min(1, agent.labels.length - 1)]);
-    const names = Object.keys(agent.series);
-    const presets = [
-      ['Highest and lowest values', () => names.map((n) => agent.ask(`maximum ${n}`)), true],
-      ['Overall trend of each series', () => names.map((n) => {
+    const names = Object.keys(agent.series), L = agent.labels;
+    const join = (results) => ({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) });
+    presets = [
+      ['What are the mistakes in the description?', () => {
+        const bad = agent.findings.filter((f) => f.status === 'contradicted');
+        return { answer: bad.length ? bad.map((f) => `${f.message} Correct: ${truthFor(f)}`).join('\n')
+          : 'There are no mistakes. No statement conflicts with the data.' };
+      }],
+      ['What are the highest and lowest values?', () => join(names.map((n) => agent.ask(`maximum ${n}`)))],
+      ['Does each series go up or down overall?', () => join(names.map((n) => {
         const v = agent.series[n], first = v[0], last = v[v.length - 1];
-        const dir = last > first ? 'goes up' : last < first ? 'goes down' : 'stays flat';
-        return { answer: cap(`${n} ${dir} overall, from ${fmt(first)} in ${agent.labels[0]} to ${fmt(last)} in ${agent.labels[agent.labels.length - 1]}.`),
-          evidence: agent.rows(n, [agent.labels[0], agent.labels[agent.labels.length - 1]]) };
-      }), true],
-      ['Summary of the results', () => [{ answer: [el('verdict').textContent,
-        ...agent.findings.map((f) => `Finding ${f.id}, ${Blindata.STATUS_LABEL[f.status].toLowerCase()}: ${f.message}`)].join('\n') }], false],
+        const dir = last > first ? 'up' : last < first ? 'down' : 'flat';
+        return { answer: cap(`${n}: ${dir} overall, from ${fmt(first)} in ${L[0]} to ${fmt(last)} in ${L[L.length - 1]}.`),
+          evidence: agent.rows(n, [L[0], L[L.length - 1]]) };
+      }))],
+      ...L.map((label, i) => [`What are the values in ${label}?`, () => ({
+        answer: `In ${label}: ` + names.map((n) => `${n} ${fmt(agent.series[n][i])}`).join(', ') + (agent.unit ? ` (${agent.unit})` : '') + '.',
+        evidence: names.flatMap((n) => agent.rows(n, [label])) })]),
+      ...names.map((n) => [`What are all the values for ${n}?`, () => agent.ask(`show original values for ${n}`)]),
     ];
-    el('preset-buttons').replaceChildren(...presets.map(([label, run]) => {
-      const button = make('button', label);
-      button.type = 'button';
-      button.addEventListener('click', () => {
-        const results = run();
-        showResult({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) });
-      });
-      return button;
-    }));
+    el('preset').replaceChildren(...presets.map(([label], k) => { const o = make('option', label); o.value = String(k); return o; }));
   }
 
   function renderData() {
@@ -371,7 +371,8 @@
         }
       }
     });
-    el('chart-label').textContent = `Bar chart of ${names.join(' and ')} across ${agent.labels.length} categories. It shows the same values as the table above.`;
+    el('chart-label').textContent = `A bar chart of ${names.join(' and ')}, with one group of bars for each of the ${agent.labels.length} categories from ${agent.labels[0]} to ${agent.labels[agent.labels.length - 1]}. ` +
+      'It shows the same values as the data table above.';
     el('chart-key').replaceChildren(...names.map((name, k) => {
       const li = make('li'); const swatch = make('span');
       swatch.style.background = COLORS[k % COLORS.length];
@@ -453,34 +454,31 @@
     renderFindings();
     el('accurate').textContent = accurateText();
     fillSelects();
-    el('answer').textContent = 'No question asked yet.';
+    el('history').replaceChildren(make('p', 'No questions asked yet.', 'note'));
+    el('history').firstChild.id = 'history-empty';
+    lastAnswer = '';
     hits = new Set();
     renderData();
+    el('check-status').textContent = 'Check finished. ' + el('verdict').textContent;
     el('results-title').focus();
   });
 
-  el('point-form').addEventListener('submit', (event) => {
+  el('preset-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    const label = el('point-label').value, i = agent.labels.indexOf(label);
-    const names = Object.keys(agent.series);
-    showResult({ answer: `In ${label}: ` + names.map((n) => `${n} ${fmt(agent.series[n][i])}`).join(', ') + (agent.unit ? ` (${agent.unit})` : '') + '.',
-      evidence: names.flatMap((n) => agent.rows(n, [label])) });
+    const [label, run] = presets[Number(el('preset').value)];
+    showResult(run(), label);
   });
 
   el('compare-form').addEventListener('submit', (event) => {
     event.preventDefault();
     const a = el('compare-a').value, b = el('compare-b').value;
-    if (a === b) { showResult({ answer: 'Choose two different categories to compare.' }); return; }
+    const question = `Compare ${a} and ${b}`;
+    if (a === b) { showResult({ answer: 'Choose two different categories to compare.' }, question); return; }
     const results = Object.keys(agent.series).map((n) => agent.ask(`compare ${n} ${a} and ${b}`));
-    showResult({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) });
+    showResult({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) }, question);
   });
 
-  el('ask-form').addEventListener('submit', (event) => {
-    event.preventDefault();
-    ask(el('question').value);
-  });
-
-  el('copy-response-button').addEventListener('click', () => copyText(el('answer').textContent, 'copy-response-status', 'Answer'));
+  el('copy-response-button').addEventListener('click', () => copyText(lastAnswer || 'No question asked yet.', 'copy-response-status', 'Answer'));
   el('copy-accurate-button').addEventListener('click', () => copyText(el('accurate').textContent, 'copy-accurate-status', 'Accurate description'));
   el('copy-all-button').addEventListener('click', () => {
     if (!agent) return;

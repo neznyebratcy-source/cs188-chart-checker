@@ -344,10 +344,10 @@ def check_language(text, labels, series, f, verified, contradicted, unverifiable
             # "Did not change" is itself a flat claim, not a negated flat claim.
             if is_negated(clause[:cue.end()]) and not re.fullmatch(r"(?:no change|(?:did|does|do) not change)", cue.group()):
                 agrees = not agrees
-            detail = (f'From {labels[start]} to {labels[end]}, the data go from {selected[0]:g} '
+            detail = (f'From {labels[start]} to {labels[end]}, the value goes from {selected[0]:g} '
                       f'to {selected[-1]:g}.')
             if continuous:
-                detail += ' Every adjacent pair was checked.'
+                detail += ' Each change from one point to the next was checked.'
             message = f'Trend: the claim for {name} ' + ('matches' if agrees else 'conflicts with') + f' the data. {detail}'
             (verified if agrees else contradicted).append(message)
 

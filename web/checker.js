@@ -383,8 +383,8 @@
         if (isNegated(clause.slice(0, cue.index + cue[0].length)) && !/^(?:no change|(?:did|does|do) not change)$/.test(cue[0])) {
           agrees = !agrees;
         }
-        let detail = `From ${labels[start]} to ${labels[end]}, the data go from ${fmt(a)} to ${fmt(b)}.`;
-        if (continuous) detail += ' Every adjacent pair was checked.';
+        let detail = `From ${labels[start]} to ${labels[end]}, the value goes from ${fmt(a)} to ${fmt(b)}.`;
+        if (continuous) detail += ' Each change from one point to the next was checked.';
         const message = `Trend: the claim for ${name} ` + (agrees ? 'matches' : 'conflicts with') + ` the data. ${detail}`;
         (agrees ? verified : contradicted).push(message);
       }
