@@ -58,6 +58,13 @@
       <p><strong>The check never uses AI.</strong> Results, the accurate description and the question list come from fixed rules applied to the numbers.</p>
       <p><strong>AI is used in only two places, both marked "AI":</strong> reading data from a chart image or PDF page, and answering your own typed questions. Only then are the data, the description and any image sent to Claude, an AI model, and AI answers can be wrong.</p>
     </div>
+    <form id="key-form" class="info ai" hidden>
+      <p><strong>Turn on AI for testing.</strong> This version of the page has no AI of its own. To test the AI parts, paste a Claude API key. The key stays only in this browser tab: it is not saved and is forgotten when you close the tab. Questions, data and images then go to Claude through that key.</p>
+      <label for="api-key">Claude API key (testing only)</label>
+      <input id="api-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="key-status">
+      <button type="submit">Turn on AI</button>
+      <p id="key-status" class="note" role="status" aria-live="polite"></p>
+    </form>
 
     <section aria-labelledby="howto-title">
       <h2 id="howto-title">How to use this page</h2>
@@ -81,7 +88,7 @@
         <li><span class="tag noai"><span class="sr-only">(</span>No AI<span class="sr-only">)</span></span> Check description, Results, Accurate description, Choose a question, Compare two categories, Source data.</li>
         <li><span class="tag ai"><span class="sr-only">(uses </span>AI<span class="sr-only">)</span></span> "No data? Read it from a chart image or PDF" in section 1: Claude reads the values from the picture. They are estimates, so check them in the data box.</li>
         <li><span class="tag ai"><span class="sr-only">(uses </span>AI<span class="sr-only">)</span></span> "Ask the AI a question" in section 4: Claude answers using the data, the description and the results.</li>
-        <li>AI is only switched on in some versions of this page. When it is off, the AI parts say so and everything marked No AI still works.</li>
+        <li>AI is only switched on in some versions of this page. Where it is off, a "Turn on AI for testing" box at the top takes a Claude API key. When AI is off, the AI parts say so and everything marked No AI still works.</li>
       </ul>
       <h3>What the result types mean</h3>
       <dl>
@@ -581,13 +588,87 @@
   (async () => {
     try { sample = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('sample') : null; }
     catch { sample = null; }
-    if (!sample) { setAiAvailable(false, 'AI is not switched on in this version of the page. Choose a question and Compare below work without AI.'); return; }
+    if (!sample) {
+      setAiAvailable(false, 'AI is not switched on. To test it, use "Turn on AI for testing" at the top of the page. Choose a question and Compare below work without AI.');
+      el('key-form').hidden = false;
+      return;
+    }
     setAiAvailable(true);
     try {
       const limits = await sample.limits();
       if (!limits.images) { el('vision-controls').hidden = true; el('vision-off').hidden = false; }
     } catch { /* images stay offered; a failure is reported when used */ }
   })();
+
+  // ---------- AI through a Claude API key (testing only; the key lives in this tab's memory) ----------
+  const API_MODEL = 'claude-sonnet-5-5';
+  async function toImageBlock(blob) {
+    // Shrink large pictures so they stay under the API's size limit.
+    const bitmap = await createImageBitmap(blob);
+    const scale = Math.min(1, 1568 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const jpeg = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    const data = await new Promise((resolve) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(',')[1]); r.readAsDataURL(jpeg); });
+    return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } };
+  }
+  function apiClient(key) {
+    async function call(input, opts = {}) {
+      const turns = typeof input === 'string' ? [{ role: 'user', content: input }] : input;
+      const messages = [];
+      for (const t of turns) {
+        const last = messages[messages.length - 1];
+        if (last && last.role === t.role) last.content += '\n\n' + t.content; else messages.push({ role: t.role, content: t.content });
+      }
+      const images = opts.images ? Array.from(opts.images) : [];
+      if (images.length) {
+        const final = messages[messages.length - 1];
+        final.content = [...(await Promise.all(images.map(toImageBlock))), { type: 'text', text: final.content }];
+      }
+      let res;
+      try {
+        res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST', signal: opts.signal,
+          headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true' },
+          body: JSON.stringify({ model: API_MODEL, max_tokens: 1500, messages }),
+        });
+      } catch (e) {
+        throw { code: e && e.name === 'AbortError' ? 'cancelled' : 'upstream_error', message: String(e) };
+      }
+      if (!res.ok) {
+        const code = res.status === 401 || res.status === 403 ? 'bad_key' : res.status === 429 ? 'rate_limited'
+          : res.status === 413 ? 'prompt_too_large' : 'upstream_error';
+        throw { code, message: 'HTTP ' + res.status };
+      }
+      const body = await res.json();
+      const text = (body.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+      if (!text) throw { code: 'empty_completion', message: 'empty' };
+      if (opts.onText) opts.onText({ text, delta: text });
+      return { text, truncated: body.stop_reason === 'max_tokens' };
+    }
+    const fn = (input, opts) => call(input, opts);
+    fn.json = async (input, opts = {}) => {
+      const { text } = await call(input + '\n\nReply with the JSON value only.', opts);
+      const start = text.search(/[\[{]/), end = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'));
+      try { return JSON.parse(text.slice(start, end + 1)); } catch { throw { code: 'invalid_json', message: 'bad json', text }; }
+    };
+    fn.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount: 4 } });
+    return fn;
+  }
+  AI_ERRORS.bad_key = 'The API key was not accepted. Check the key and paste it again at the top of the page.';
+  el('key-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const key = el('api-key').value.trim();
+    if (!key) { el('key-status').textContent = 'Paste a key first.'; return; }
+    sample = apiClient(key);
+    el('api-key').value = '';
+    setAiAvailable(true);
+    el('key-status').textContent = 'AI is on for this tab. The key is forgotten when you close the tab. If the key is wrong, the first AI answer will say so.';
+  });
 
   function contextText() {
     const names = Object.keys(agent.series);
