@@ -3,128 +3,190 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Blindata — Interactive Evidence Explorer (web)</title>
+  <title>Blindata — Chart Description Checker</title>
   <style>
-    /* Same styles as ../agent_ui.html, plus the additions marked below. */
     body {font: 1rem/1.55 system-ui, -apple-system, sans-serif; max-width: 56rem; margin: 2rem auto; padding: 0 1rem; color: #202020; background: #fff}
+    h1 {font-size: 1.8rem; line-height: 1.2}
+    h2 {font-size: 1.4rem; margin-top: 2.5rem; border-top: 2px solid #202020; padding-top: 1rem}
+    h3 {font-size: 1.15rem; margin-top: 1.5rem}
+    h4 {font-size: 1rem; margin: 1.25rem 0 .25rem}
     label {display: block; font-weight: 650; margin: 1rem 0 .35rem}
     input, select, textarea, button {font: inherit}
     input, select, textarea {box-sizing: border-box; width: 100%; border: 2px solid #777; border-radius: .25rem; padding: .5rem}
-    button {cursor: pointer; background: #1249a6; color: white; border: 2px solid #1249a6; border-radius: .25rem; padding: .45rem .8rem; margin: .35rem .35rem .35rem 0}
-    form button {display: block}
-    form button {display: block}
-    .copy-action {background: transparent; color: #1249a6; border: 0; padding: .25rem 0; text-decoration: underline; text-underline-offset: .15em}
+    button {cursor: pointer; background: #1249a6; color: white; border: 2px solid #1249a6; border-radius: .25rem; padding: .45rem .8rem; margin: .35rem .35rem .35rem 0; min-height: 44px}
     button.is-last-activated {border-color: #ffbf47; box-shadow: 0 0 0 2px #202020}
-    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px; box-shadow: 0 0 0 2px #202020}
-    fieldset {border: 1px solid #777; margin-top: 1.5rem; padding: 1rem}
-    legend {font-weight: bold}
-    legend h2 {font-size: inherit; margin: 0}
-    #answer {white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f5f7; padding: 1rem; border-radius: .25rem}
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px; box-shadow: 0 0 0 2px #202020}
+    h2 button.toggle, h3 button.toggle {all: unset; cursor: pointer; display: flex; gap: .5rem; align-items: baseline; width: 100%}
+    button.toggle:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px}
+    .toggle .state {font-size: .85rem; font-weight: 400; color: #444; margin-left: auto}
+    .row {display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0 1rem}
+    .callout {border: 2px solid #202020; border-radius: .25rem; padding: .75rem 1rem; margin: 1rem 0}
+    .callout.bad {border-color: #a3260d; background: #fdf0ec}
+    .callout.good {border-color: #1d6b37; background: #eef7f0}
+    .finding {border-left: 4px solid #777; padding: .1rem 0 .1rem 1rem; margin: 1rem 0}
+    .finding.contradicted {border-color: #a3260d}
+    .finding.verified {border-color: #1d6b37}
+    .finding p {margin: .3rem 0}
+    .truth {font-weight: 650}
+    dl dt {font-weight: 700; margin-top: .6rem}
+    dl dd {margin: 0 0 0 1rem}
+    #answer, .output {white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f5f7; padding: 1rem; border-radius: .25rem}
     table {border-collapse: collapse; width: 100%; margin: 1rem 0}
     th, td {border: 1px solid #777; padding: .5rem; text-align: left}
-    .note {color: #444}
-    [hidden] {display:none!important}
-    /* Additions for the web version */
-    input[type=file] {border-style: dashed}
-    #explore-title:focus {outline: none}
-    .group-title {font-size: 1rem; margin: 1rem 0 .25rem}
-    .finding-group button {display: block; text-align: left; margin-bottom: .1rem}
-    .finding-text {margin: 0 0 .6rem; color: #444}
-    details {margin: 1rem 0}
-    summary {cursor: pointer; font-weight: 650}
-    .scroll {overflow-x: auto}
     td.num, th.num {text-align: right; font-variant-numeric: tabular-nums}
     td.hit {background: #fff3d6; font-weight: 700; box-shadow: inset 0 0 0 2px #202020}
+    .note {color: #444}
+    .scroll {overflow-x: auto}
+    input[type=file] {border-style: dashed}
+    #results-title:focus {outline: none}
     .chart {width: 100%; height: 240px; display: block; margin-top: .5rem}
     .chart text {font: .8rem system-ui, sans-serif; fill: #444}
     .key {display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .25rem 0 0; padding: 0; list-style: none}
     .key span {display: inline-block; width: .8rem; height: .8rem; margin-right: .4rem; vertical-align: -1px; border: 1px solid #202020}
     .sr-only {position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap}
+    [hidden] {display: none !important}
   </style>
 </head>
 <body>
   <main>
-    <h1>Blindata: Interactive Evidence Explorer</h1>
-    <p>Check an accessible chart description using the existing Blindata constraint checker, then investigate the findings with source data. This web version runs entirely in your browser and uses offline rule-based commands. For LLM follow-up questions, use the Python server version (<code>agent_web.py</code>).</p>
-    <p class="note"><strong>Privacy:</strong> The checker runs in this browser tab. Nothing you enter is sent to a server or an API.</p>
-    <form id="verify-form" novalidate>
-      <fieldset>
-        <legend><h2>1. Provide reference data and a description</h2></legend>
-        <label for="example">Start from an example</label>
-        <select id="example">
-          <option value="readme">Monthly sales (README walkthrough)</option>
-          <option value="wrong">Fruit sales, description with planted errors</option>
-          <option value="correct">Fruit sales, accurate description</option>
-          <option value="vega">Fruit sales as a Vega-Lite spec</option>
-          <option value="blank">Blank: enter my own</option>
-        </select>
-        <p id="example-status" class="note" role="status"></p>
-        <label for="format">Data format</label>
-        <select id="format" name="format">
-          <option value="csv">CSV</option>
-          <option value="tsv">TSV</option>
-          <option value="json">JSON</option>
-          <option value="txt">Pasted table text</option>
-        </select>
-        <label for="file">Or open a data file</label>
-        <input id="file" type="file" accept=".csv,.tsv,.txt,.json" aria-describedby="file-note">
-        <p id="file-note" class="note">Opening a file fills in the reference data below and picks its format.</p>
-        <label for="data">Reference chart data</label>
-        <textarea id="data" name="data" rows="6" required>Month,Sales
-Jan,100
-Feb,120
-Mar,90
-Apr,150</textarea>
-        <label for="description">Accessible description</label>
-        <textarea id="description" name="description" rows="3" required>Sales peak in March. Sales rise overall.</textarea>
-        <button type="submit">Run verification</button>
-      </fieldset>
-    </form>
-    <section id="explorer" hidden aria-labelledby="explore-title">
-      <h2 id="explore-title" tabindex="-1">2. Explore verification results</h2>
-      <p id="verdict"></p>
-      <p class="note">A result with no conflicts does not prove the description is correct. The checker covers peaks, minimums, trends, units and missing series.</p>
-      <p class="note">Use the finding buttons or ask a follow-up question. All answers reference the same data used by the checker.</p>
-      <h3 id="findings-title">Findings</h3>
-      <div id="finding-buttons" role="group" aria-labelledby="findings-title"></div>
-      <button id="copy-report-button" class="copy-action" type="button">Copy verification report</button>
-      <p id="copy-report-status" class="note" role="status" aria-live="polite"></p>
-      <details id="notes-box">
-        <summary id="notes-summary">Number notes (presence only, not verification)</summary>
-        <ul id="notes"></ul>
-      </details>
-      <h3>Ask a question</h3>
-      <form id="ask-form">
-        <label for="question">Your question</label>
-        <input id="question" name="question" type="text" placeholder="Why 1? Compare Feb and Mar." autocomplete="off">
-        <button type="submit">Ask</button>
-        <button id="summary-button" type="button">Show summary</button>
-        <button id="source-button" type="button">Show evidence</button>
-        <button id="correction-button" type="button">Suggested description</button>
-      </form>
-      <p id="agent-mode" class="note" aria-live="polite"></p>
-      <h3>Response</h3>
-      <div id="answer" role="status" aria-live="polite" aria-atomic="true"></div>
-      <button id="copy-response-button" class="copy-action" type="button">Copy response</button>
-      <p id="copy-response-status" class="note" role="status" aria-live="polite"></p>
-      <section id="evidence-section" hidden aria-labelledby="evidence-title">
-        <h3 id="evidence-title">Source data evidence</h3>
-        <table>
-          <caption>Data points returned by the evidence agent</caption>
-          <thead><tr><th scope="col">Row</th><th scope="col">Category</th><th scope="col">Series</th><th scope="col">Value</th></tr></thead>
-          <tbody id="evidence-rows"></tbody>
-        </table>
-      </section>
-      <section aria-labelledby="data-title">
-        <h3 id="data-title">All source data</h3>
-        <p class="note">Values in the latest evidence are outlined in the table and the chart.</p>
-        <div class="scroll"><table id="data-table"></table></div>
-        <svg id="chart" class="chart" role="img" aria-labelledby="chart-label"></svg>
-        <p id="chart-label" class="note"></p>
-        <ul id="chart-key" class="key" aria-hidden="true"></ul>
-      </section>
+    <h1>Blindata: check a chart description against the chart's data</h1>
+    <p>Paste a chart's data and its text description. Blindata tells you which statements in the description agree with the numbers, which ones are wrong, and what the correct values are.</p>
+    <p class="callout"><strong>No AI is used.</strong> Every result comes from fixed rules that compare the description with the numbers in the data. Nothing you enter leaves this browser tab.</p>
+
+    <section aria-labelledby="howto-title">
+      <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="howto-body"><span id="howto-title">How to use this page</span><span class="state" aria-hidden="true">Hide</span></button></h2>
+      <div id="howto-body">
+        <ol>
+          <li>In section 1, choose an example, or paste your own chart data and the description you want to check.</li>
+          <li>Press the <strong>Check description</strong> button at the end of section 1.</li>
+          <li>Your focus moves to section 2, Results. It starts with a one-sentence verdict, then lists every finding with the correct value from the data.</li>
+          <li>Read on through sections 3 to 5. Everything is already shown, nothing else needs to be pressed.</li>
+        </ol>
+        <h3>Where everything is</h3>
+        <p>Each section starts with a level 2 heading, so you can jump between them with your screen reader's heading key. Each section heading is also a toggle: press it to hide or show that section.</p>
+        <ul>
+          <li><strong>1. Enter the chart data and description:</strong> example menu, data format, file upload, data box, description box, Check description button.</li>
+          <li><strong>2. Results:</strong> the verdict, a Copy all results button, then the findings grouped by type.</li>
+          <li><strong>3. Accurate description:</strong> a correct description written from the data, with a Copy button.</li>
+          <li><strong>4. Ask about the data:</strong> read the values for one month or bar, compare two of them, or type a question.</li>
+          <li><strong>5. Source data:</strong> the full data table and a bar chart of it.</li>
+        </ul>
+        <h3>What the result types mean</h3>
+        <dl>
+          <dt>Conflicts with the data</dt><dd>The description says something the numbers prove wrong, for example the wrong peak month. The finding gives the correct value.</dd>
+          <dt>Consistent with the data</dt><dd>The statement matches the numbers.</dd>
+          <dt>Cannot be checked with the data</dt><dd>The data cannot prove or disprove it, for example a reason ("because of a campaign"), a prediction, or an opinion. This is not an error.</dd>
+          <dt>Missing from the description</dt><dd>Something important in the data, such as a whole data series, is never mentioned.</dd>
+        </dl>
+      </div>
     </section>
-    <p id="error" role="alert"></p>
+
+    <section aria-labelledby="input-title">
+      <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="input-body"><span id="input-title">1. Enter the chart data and description</span><span class="state" aria-hidden="true">Hide</span></button></h2>
+      <form id="verify-form" novalidate>
+        <div id="input-body">
+          <label for="example">Start from an example</label>
+          <select id="example">
+            <option value="wrong">Fruit sales, description with mistakes</option>
+            <option value="correct">Fruit sales, accurate description</option>
+            <option value="readme">Monthly sales, short description</option>
+            <option value="vega">Fruit sales as a Vega-Lite chart spec</option>
+            <option value="blank">Blank: enter my own</option>
+          </select>
+          <p id="example-status" class="note" role="status"></p>
+          <div class="row">
+            <div>
+              <label for="format">Data format</label>
+              <select id="format" name="format">
+                <option value="csv">CSV, comma separated</option>
+                <option value="tsv">TSV, tab separated</option>
+                <option value="json">JSON or Vega-Lite</option>
+                <option value="txt">Table copied from a spreadsheet</option>
+              </select>
+            </div>
+            <div>
+              <label for="file">Or open a data file</label>
+              <input id="file" type="file" accept=".csv,.tsv,.txt,.json" aria-describedby="file-note">
+            </div>
+          </div>
+          <p id="file-note" class="note">Opening a file fills in the data box and picks its format.</p>
+          <label for="data">Chart data</label>
+          <textarea id="data" name="data" rows="7" required></textarea>
+          <label for="description">Description to check</label>
+          <textarea id="description" name="description" rows="4" required></textarea>
+        </div>
+        <button type="submit">Check description</button>
+      </form>
+      <p id="error" role="alert"></p>
+    </section>
+
+    <div id="explorer" hidden>
+      <section aria-labelledby="results-title">
+        <h2 id="results-title" tabindex="-1"><button class="toggle" type="button" aria-expanded="true" aria-controls="results-body"><span>2. Results</span><span class="state" aria-hidden="true">Hide</span></button></h2>
+        <div id="results-body">
+          <p id="verdict" class="callout"></p>
+          <p class="note">No conflicts does not prove a description is fully correct. The checker covers peaks, lowest points, overall trends, numbers, units and missing data series.</p>
+          <button id="copy-all-button" type="button">Copy all results</button>
+          <p id="copy-all-status" class="note" role="status" aria-live="polite"></p>
+          <div id="findings"></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="accurate-title">
+        <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="accurate-body"><span id="accurate-title">3. Accurate description</span><span class="state" aria-hidden="true">Hide</span></button></h2>
+        <div id="accurate-body">
+          <p class="note">Written by Blindata directly from the data, with the overall change, highest and lowest value of each series. It is not your original description.</p>
+          <p id="accurate" class="output"></p>
+          <button id="copy-accurate-button" type="button">Copy accurate description</button>
+          <p id="copy-accurate-status" class="note" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section aria-labelledby="ask-title">
+        <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="ask-body"><span id="ask-title">4. Ask about the data</span><span class="state" aria-hidden="true">Hide</span></button></h2>
+        <div id="ask-body">
+          <p class="note">Answers appear under "Answer" at the end of this section and are read out automatically.</p>
+          <h3>What is in one month or bar</h3>
+          <form id="point-form">
+            <label for="point-label">Category</label>
+            <select id="point-label"></select>
+            <button type="submit">Read values</button>
+          </form>
+          <h3>Compare two categories</h3>
+          <form id="compare-form">
+            <div class="row">
+              <div><label for="compare-a">First</label><select id="compare-a"></select></div>
+              <div><label for="compare-b">Second</label><select id="compare-b"></select></div>
+            </div>
+            <button type="submit">Compare</button>
+          </form>
+          <h3>Common questions</h3>
+          <div id="preset-buttons"></div>
+          <h3>Type your own question</h3>
+          <form id="ask-form">
+            <label for="question">Question</label>
+            <input id="question" name="question" type="text" autocomplete="off" aria-describedby="question-note">
+            <p id="question-note" class="note">For example: why 1, compare apples Feb and Mar, maximum oranges.</p>
+            <button type="submit">Ask</button>
+          </form>
+          <h3>Answer</h3>
+          <div id="answer" role="status" aria-live="polite" aria-atomic="true"></div>
+          <button id="copy-response-button" type="button">Copy answer</button>
+          <p id="copy-response-status" class="note" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section aria-labelledby="data-title">
+        <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="data-body"><span id="data-title">5. Source data</span><span class="state" aria-hidden="true">Hide</span></button></h2>
+        <div id="data-body">
+          <p class="note">Values used in the latest answer are outlined in the table and the chart.</p>
+          <div class="scroll"><table id="data-table"></table></div>
+          <svg id="chart" class="chart" role="img" aria-labelledby="chart-label"></svg>
+          <p id="chart-label" class="note"></p>
+          <ul id="chart-key" class="key" aria-hidden="true"></ul>
+        </div>
+      </section>
+    </div>
   </main>
   <script>/*CHECKER*/</script>
   <script>
@@ -144,59 +206,44 @@ Apr,150</textarea>
     readme: ['csv', 'Month,Sales\nJan,100\nFeb,120\nMar,90\nApr,150', 'Sales peak in March. Sales rise overall.'],
     wrong: ['csv', FRUIT, WRONG], correct: ['csv', FRUIT, CORRECT], vega: ['json', VEGA, WRONG], blank: ['csv', '', ''],
   };
-  const GROUPS = [['contradicted', 'Conflicts with the data'], ['missing', 'Potentially missing'],
-    ['unverifiable', 'Cannot be assessed from these data'], ['verified', 'Consistent with the data']];
+  const GROUPS = [['contradicted', 'Conflicts with the data'], ['missing', 'Missing from the description'],
+    ['unverifiable', 'Cannot be checked with the data'], ['verified', 'Consistent with the data']];
+  const KIND_TITLE = { maximum: 'Peak', minimum: 'Lowest point', trend: 'Overall trend', value: 'Number', unit: 'Unit', completeness: 'Missing series', claim: 'Statement' };
   const COLORS = ['#1249a6', '#b5530a', '#5b6470', '#202020'];
   let agent = null, hits = new Set();
 
+  const make = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+  const fmt = (v) => Blindata.fmt(v);
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
   function markActivated(button) {
-    if (!button) return;
-    document.querySelectorAll('button.is-last-activated').forEach((previous) => previous.classList.remove('is-last-activated'));
+    if (!button || button.classList.contains('toggle')) return;
+    document.querySelectorAll('button.is-last-activated').forEach((b) => b.classList.remove('is-last-activated'));
     button.classList.add('is-last-activated');
   }
-
-  // Same button wording as ../static/agent_ui.js
-  function findingButtonLabel(finding) {
-    const subjects = { maximum: 'peak claim', minimum: 'minimum claim', trend: 'trend claim', value: 'reported number', unit: 'stated unit', claim: 'claim' };
-    const subject = subjects[finding.kind] || 'claim';
-    const about = finding.series ? ` for ${finding.series}` : '';
-    let action;
-    switch (finding.status) {
-      case 'contradicted': action = `See why the ${subject}${about} conflicts with the data.`; break;
-      case 'verified': action = `See how the ${subject}${about} matches the data.`; break;
-      case 'unverifiable': action = `See why the data cannot verify this ${subject}${about}.`; break;
-      case 'missing': action = finding.series ? `See why ${finding.series} is listed as missing from the description.`
-        : 'See which data series the description leaves out.'; break;
-      default: action = 'Explore this finding and its source evidence.';
-    }
-    return `Finding ${finding.id}: ${action}`;
-  }
-
   document.addEventListener('click', (event) => markActivated(event.target.closest('button')));
+
+  // Section toggles: every section starts open; the heading button hides or shows it.
+  document.querySelectorAll('button.toggle').forEach((button) => {
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      el(button.getAttribute('aria-controls')).hidden = !open;
+      button.querySelector('.state').textContent = open ? 'Hide' : 'Show';
+      if (open) drawChart();
+    });
+  });
 
   function showResult(result) {
     el('answer').textContent = result.answer;
-    const tableBody = el('evidence-rows');
-    tableBody.replaceChildren();
-    for (const row of result.evidence || []) {
-      const tr = document.createElement('tr');
-      for (const value of [row.row_index, row.label, row.series, Blindata.fmt(row.value)]) {
-        const td = document.createElement('td');
-        td.textContent = String(value);
-        tr.appendChild(td);
-      }
-      tableBody.appendChild(tr);
-    }
-    el('evidence-section').hidden = !(result.evidence || []).length;
     hits = new Set((result.evidence || []).map((r) => r.series + '|' + r.label));
     renderData();
   }
 
   function ask(question) {
     if (!agent) return;
-    const q = String(question || '').trim();
     error.textContent = '';
-    showResult(agent.ask(q));
+    showResult(agent.ask(String(question || '').trim()));
   }
 
   async function copyText(text, statusId, label) {
@@ -205,44 +252,97 @@ Apr,150</textarea>
       await navigator.clipboard.writeText(text);
       status.textContent = `${label} copied to the clipboard.`;
     } catch {
-      status.textContent = `Unable to copy the ${label.toLowerCase()}. Check browser clipboard permissions.`;
+      status.textContent = `Unable to copy the ${label.toLowerCase()}. Your browser blocked the clipboard.`;
     }
   }
 
+  // The checker's own wording starts with a label meant for the chat answer; the page shows its own heading instead.
+  function accurateText() {
+    return agent.ask('corrected description').answer.replace(/^Suggested data-grounded summary \(not the original description\):\s*/, '')
+      .replace(/(^|\. )([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase());
+  }
+
+  // What the data actually shows for one finding, in plain sentences.
+  function truthFor(finding) {
+    if (finding.kind === 'unit') {
+      return agent.unit ? `The chart's unit is ${agent.unit}.`
+        : 'The data does not name a unit, so the checker uses the default unit, units.';
+    }
+    if (finding.status === 'unverifiable') return 'The numbers cannot confirm or deny this. It is not an error.';
+    const name = finding.series;
+    if (!name) return agent.inspect(finding.id).answer.split('\n').slice(1).join(' ');
+    const v = agent.series[name], L = agent.labels, at = (x) => L.filter((_, i) => v[i] === x).join(' and ');
+    const mx = Math.max(...v), mn = Math.min(...v), first = v[0], last = v[v.length - 1];
+    let main;
+    if (finding.kind === 'maximum') main = `The highest value for ${name} is ${fmt(mx)}, in ${at(mx)}.`;
+    else if (finding.kind === 'minimum') main = `The lowest value for ${name} is ${fmt(mn)}, in ${at(mn)}.`;
+    else if (finding.kind === 'trend') main = `${name} ${last > first ? 'goes up' : last < first ? 'goes down' : 'stays flat'} overall, from ${fmt(first)} in ${L[0]} to ${fmt(last)} in ${L[L.length - 1]}.`;
+    else main = '';
+    return cap(`${main} All values for ${name}: ${L.map((l, i) => `${l} ${fmt(v[i])}`).join(', ')}.`.trim());
+  }
+
   function renderFindings() {
-    const b = agent.buckets;
-    const count = (k) => b[k].length;
-    el('verdict').textContent = `Results: ${count('verified')} consistent with the data, ${count('contradicted')} conflicting, ` +
-      `${count('unverifiable')} cannot be assessed, ${count('missing')} potentially missing.`;
-    const parent = el('finding-buttons');
+    const b = agent.buckets, count = (k) => (b[k] || []).length;
+    const bad = count('contradicted');
+    const verdict = el('verdict');
+    verdict.className = 'callout ' + (bad ? 'bad' : 'good');
+    verdict.textContent = (bad
+      ? `Do not trust this description as written: ${bad} ${bad === 1 ? 'statement conflicts' : 'statements conflict'} with the data. The correct values are listed under "Conflicts with the data", and section 3 has an accurate description. `
+      : 'No statement in this description conflicts with the data. ') +
+      `In total: ${count('contradicted')} conflicting, ${count('verified')} consistent, ${count('unverifiable')} cannot be checked, ${count('missing')} missing.`;
+    const parent = el('findings');
     parent.replaceChildren();
     for (const [status, title] of GROUPS) {
       const items = agent.findings.filter((f) => f.status === status);
       if (!items.length) continue;
-      const group = document.createElement('div');
-      group.className = 'finding-group';
-      const heading = document.createElement('h4');
-      heading.className = 'group-title';
-      heading.textContent = `${title} (${items.length})`;
-      group.appendChild(heading);
+      parent.appendChild(make('h3', `${title} (${items.length})`));
       for (const finding of items) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = findingButtonLabel(finding);
-        const text = document.createElement('p');
-        text.className = 'finding-text';
-        text.id = `finding-text-${finding.id}`;
-        text.textContent = finding.message;
-        button.setAttribute('aria-describedby', text.id);
-        button.addEventListener('click', () => ask(`inspect ${finding.id}`));
-        group.append(button, text);
+        const box = make('div', null, 'finding ' + status);
+        const about = finding.series ? ` for ${finding.series}` : '';
+        box.appendChild(make('h4', `Finding ${finding.id}: ${KIND_TITLE[finding.kind] || 'Statement'}${about}`));
+        box.appendChild(make('p', finding.message));
+        if (status === 'contradicted') {
+          const p = make('p', null, 'truth');
+          p.append('Correct, from the data: ', truthFor(finding));
+          box.appendChild(p);
+        } else if (status === 'verified' || status === 'unverifiable') {
+          box.appendChild(make('p', truthFor(finding)));
+        }
+        parent.appendChild(box);
       }
-      parent.appendChild(group);
     }
-    const notes = b.number_notes;
-    el('notes-box').hidden = !notes.length;
-    el('notes-summary').textContent = `Number notes, ${notes.length} (presence only, not verification)`;
-    el('notes').replaceChildren(...notes.map((text) => { const li = document.createElement('li'); li.textContent = text; return li; }));
+    if (!agent.findings.length) parent.appendChild(make('p', 'The checker found no statements it could compare with the data.'));
+  }
+
+  function fillSelects() {
+    const options = (select, selected) => {
+      select.replaceChildren(...agent.labels.map((l) => { const o = make('option', l); o.value = l; return o; }));
+      select.value = selected;
+    };
+    options(el('point-label'), agent.labels[0]);
+    options(el('compare-a'), agent.labels[0]);
+    options(el('compare-b'), agent.labels[Math.min(1, agent.labels.length - 1)]);
+    const names = Object.keys(agent.series);
+    const presets = [
+      ['Highest and lowest values', () => names.map((n) => agent.ask(`maximum ${n}`)), true],
+      ['Overall trend of each series', () => names.map((n) => {
+        const v = agent.series[n], first = v[0], last = v[v.length - 1];
+        const dir = last > first ? 'goes up' : last < first ? 'goes down' : 'stays flat';
+        return { answer: cap(`${n} ${dir} overall, from ${fmt(first)} in ${agent.labels[0]} to ${fmt(last)} in ${agent.labels[agent.labels.length - 1]}.`),
+          evidence: agent.rows(n, [agent.labels[0], agent.labels[agent.labels.length - 1]]) };
+      }), true],
+      ['Summary of the results', () => [{ answer: [el('verdict').textContent,
+        ...agent.findings.map((f) => `Finding ${f.id}, ${Blindata.STATUS_LABEL[f.status].toLowerCase()}: ${f.message}`)].join('\n') }], false],
+    ];
+    el('preset-buttons').replaceChildren(...presets.map(([label, run]) => {
+      const button = make('button', label);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        const results = run();
+        showResult({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) });
+      });
+      return button;
+    }));
   }
 
   function renderData() {
@@ -250,37 +350,30 @@ Apr,150</textarea>
     const names = Object.keys(agent.series);
     const table = el('data-table');
     table.replaceChildren();
-    const caption = table.createCaption();
-    caption.textContent = 'Source values' + (agent.unit ? ` (${agent.unit})` : '');
+    table.createCaption().textContent = 'Source data' + (agent.unit ? ` (${agent.unit})` : '');
     const headRow = table.createTHead().insertRow();
     for (const text of ['Category', ...names]) {
-      const th = document.createElement('th');
-      th.scope = 'col'; th.textContent = text;
-      if (text !== 'Category') th.className = 'num';
+      const th = make('th', text, text === 'Category' ? '' : 'num');
+      th.scope = 'col';
       headRow.appendChild(th);
     }
     const body = table.createTBody();
     agent.labels.forEach((label, i) => {
       const tr = body.insertRow();
-      const th = document.createElement('th');
-      th.scope = 'row'; th.textContent = label; tr.appendChild(th);
+      const th = make('th', label); th.scope = 'row'; tr.appendChild(th);
       for (const name of names) {
         const td = tr.insertCell();
         td.className = 'num';
-        td.textContent = Blindata.fmt(agent.series[name][i]);
+        td.textContent = fmt(agent.series[name][i]);
         if (hits.has(name + '|' + label)) {
           td.classList.add('hit');
-          const flag = document.createElement('span');
-          flag.className = 'sr-only'; flag.textContent = ', in latest evidence';
-          td.appendChild(flag);
+          td.appendChild(make('span', ', used in the latest answer', 'sr-only'));
         }
       }
     });
-    el('chart-label').textContent = `Bar chart of ${names.join(' and ')} across ${agent.labels.length} categories. ` +
-      'It shows the same values as the table above.';
+    el('chart-label').textContent = `Bar chart of ${names.join(' and ')} across ${agent.labels.length} categories. It shows the same values as the table above.`;
     el('chart-key').replaceChildren(...names.map((name, k) => {
-      const li = document.createElement('li');
-      const swatch = document.createElement('span');
+      const li = make('li'); const swatch = make('span');
       swatch.style.background = COLORS[k % COLORS.length];
       li.append(swatch, name);
       return li;
@@ -290,7 +383,7 @@ Apr,150</textarea>
 
   const svg = el('chart');
   function drawChart() {
-    if (!agent || el('explorer').hidden) return;
+    if (!agent || el('explorer').hidden || el('data-body').hidden) return;
     const W = svg.clientWidth, H = svg.clientHeight, names = Object.keys(agent.series), L = agent.labels;
     const ns = 'http://www.w3.org/2000/svg';
     const all = names.flatMap((s) => agent.series[s]);
@@ -298,32 +391,37 @@ Apr,150</textarea>
     const top = 18, bottom = 22, ih = H - top - bottom;
     const y = (v) => top + ih * (hi - v) / (hi - lo);
     const gw = W / L.length, bw = Math.max(2, Math.min(26, (gw * 0.75) / names.length));
-    const make = (tag, attrs, text) => {
-      const node = document.createElementNS(ns, tag);
-      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-      if (text != null) node.textContent = text;
-      return node;
+    const node = (tag, attrs, text) => {
+      const n = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (text != null) n.textContent = text;
+      return n;
     };
-    svg.replaceChildren(make('line', { x1: 0, x2: W, y1: y(0), y2: y(0), stroke: '#777' }));
+    svg.replaceChildren(node('line', { x1: 0, x2: W, y1: y(0), y2: y(0), stroke: '#777' }));
     L.forEach((label, i) => {
       const cx = gw * (i + 0.5), x0 = cx - (bw * names.length) / 2;
       names.forEach((name, k) => {
         const v = agent.series[name][i], yTop = Math.min(y(v), y(0));
         const hit = hits.has(name + '|' + label), dim = hits.size && !hit;
-        svg.appendChild(make('rect', { x: x0 + k * bw, y: yTop, width: bw - 2, height: Math.max(1, Math.abs(y(v) - y(0))),
+        svg.appendChild(node('rect', { x: x0 + k * bw, y: yTop, width: bw - 2, height: Math.max(1, Math.abs(y(v) - y(0))),
           fill: COLORS[k % COLORS.length], opacity: dim ? 0.3 : 1, stroke: hit ? '#202020' : 'none', 'stroke-width': 3 }));
-        if (hit) svg.appendChild(make('text', { x: x0 + k * bw + (bw - 2) / 2, y: yTop - 5, 'text-anchor': 'middle' }, Blindata.fmt(v)));
+        if (hit) svg.appendChild(node('text', { x: x0 + k * bw + (bw - 2) / 2, y: yTop - 5, 'text-anchor': 'middle' }, fmt(v)));
       });
-      if (W >= 480 || L.length <= 6 || i % 2 === 0) svg.appendChild(make('text', { x: cx, y: H - 6, 'text-anchor': 'middle' }, label));
+      if (W >= 480 || L.length <= 6 || i % 2 === 0) svg.appendChild(node('text', { x: cx, y: H - 6, 'text-anchor': 'middle' }, label));
     });
   }
   const resizeWatcher = new ResizeObserver(drawChart);
   resizeWatcher.observe(svg);
 
-  el('example').addEventListener('change', (event) => {
-    const [format, data, description] = EXAMPLES[event.target.value];
+  function loadExample(name) {
+    const [format, data, description] = EXAMPLES[name];
     el('format').value = format; el('data').value = data; el('description').value = description;
-    el('example-status').textContent = event.target.value === 'blank' ? 'Fields cleared.' : 'Example loaded. Press Run verification to check it.';
+  }
+  loadExample('wrong');
+
+  el('example').addEventListener('change', (event) => {
+    loadExample(event.target.value);
+    el('example-status').textContent = event.target.value === 'blank' ? 'Fields cleared.' : 'Example loaded. Press Check description to check it.';
   });
 
   el('file').addEventListener('change', async (event) => {
@@ -338,12 +436,11 @@ Apr,150</textarea>
 
   el('verify-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    markActivated(event.submitter || el('verify-form').querySelector('button[type="submit"]'));
     error.textContent = '';
     agent = null;
     el('explorer').hidden = true;
     if (!el('data').value.trim() || !el('description').value.trim()) {
-      error.textContent = 'Enter both reference chart data and an accessible description.';
+      error.textContent = 'Enter both the chart data and the description to check.';
       return;
     }
     try {
@@ -352,25 +449,48 @@ Apr,150</textarea>
       error.textContent = 'The data could not be read: ' + e.message + '. Check the format and that every value is a number.';
       return;
     }
-    el('agent-mode').textContent = 'Offline rule-based mode. Answers use predefined question commands.';
     el('explorer').hidden = false;
     renderFindings();
-    showResult(agent.summary());
-    el('explore-title').focus();
+    el('accurate').textContent = accurateText();
+    fillSelects();
+    el('answer').textContent = 'No question asked yet.';
+    hits = new Set();
+    renderData();
+    el('results-title').focus();
+  });
+
+  el('point-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const label = el('point-label').value, i = agent.labels.indexOf(label);
+    const names = Object.keys(agent.series);
+    showResult({ answer: `In ${label}: ` + names.map((n) => `${n} ${fmt(agent.series[n][i])}`).join(', ') + (agent.unit ? ` (${agent.unit})` : '') + '.',
+      evidence: names.flatMap((n) => agent.rows(n, [label])) });
+  });
+
+  el('compare-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const a = el('compare-a').value, b = el('compare-b').value;
+    if (a === b) { showResult({ answer: 'Choose two different categories to compare.' }); return; }
+    const results = Object.keys(agent.series).map((n) => agent.ask(`compare ${n} ${a} and ${b}`));
+    showResult({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) });
   });
 
   el('ask-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    markActivated(event.submitter || el('ask-form').querySelector('button[type="submit"]'));
     ask(el('question').value);
   });
-  el('summary-button').addEventListener('click', () => ask('summary'));
-  el('source-button').addEventListener('click', () => ask('show evidence'));
-  el('correction-button').addEventListener('click', () => ask('corrected description'));
-  el('copy-response-button').addEventListener('click', () => copyText(el('answer').textContent, 'copy-response-status', 'Response'));
-  el('copy-report-button').addEventListener('click', () => {
+
+  el('copy-response-button').addEventListener('click', () => copyText(el('answer').textContent, 'copy-response-status', 'Answer'));
+  el('copy-accurate-button').addEventListener('click', () => copyText(el('accurate').textContent, 'copy-accurate-status', 'Accurate description'));
+  el('copy-all-button').addEventListener('click', () => {
     if (!agent) return;
-    copyText(Blindata.report('the accessible description', agent.buckets), 'copy-report-status', 'Report');
+    const names = Object.keys(agent.series);
+    const findings = [...el('findings').children].map((n) => n.innerText.trim()).join('\n\n');
+    const data = ['Category: ' + names.join(', '), ...agent.labels.map((l, i) => `${l}: ` + names.map((n) => fmt(agent.series[n][i])).join(', '))].join('\n');
+    const text = ['Blindata results', 'Description checked:\n' + agent.description, 'Verdict:\n' + el('verdict').textContent,
+      'Findings:\n' + findings, 'Accurate description:\n' + el('accurate').textContent,
+      'Source data' + (agent.unit ? ` (${agent.unit})` : '') + ':\n' + data].join('\n\n');
+    copyText(text, 'copy-all-status', 'All results');
   });
   }
   </script>
