@@ -73,7 +73,7 @@
         <li><strong>1. Enter the chart data and description:</strong> example menu, data format, data file, data box, description box, reading data from an image or PDF, and the Check description button.</li>
         <li><strong>2. Results:</strong> the verdict, a Copy all results button, then the findings grouped by type, each finding under a level 4 heading.</li>
         <li><strong>3. Accurate description:</strong> a correct description written from the data.</li>
-        <li><strong>4. Ask about the data:</strong> type a question for the AI, pick a question from a list, or compare two categories. Every question and answer is added under "Questions and answers".</li>
+        <li><strong>4. Ask about the data:</strong> type a question for the AI, pick a question from a list, or compare two categories. The answer appears right under the question, under an "Answer" heading, and is also kept in "All questions and answers".</li>
         <li><strong>5. Source data:</strong> the data table, then a text description of the bar chart.</li>
       </ul>
       <h3>Where AI is used and where it is not</h3>
@@ -169,12 +169,20 @@
           <button id="ai-ask" type="submit" disabled>Ask the AI</button>
           <button id="ai-stop" type="button" hidden>Stop the answer</button>
         </form>
+        <div id="ai-answer" class="finding" hidden>
+          <h4>Answer</h4>
+          <p></p>
+        </div>
         <h3>Choose a question <span class="tag noai"><span class="sr-only">(</span>No AI<span class="sr-only">)</span></span></h3>
         <form id="preset-form">
           <label for="preset">Question</label>
           <select id="preset"></select>
           <button type="submit">Ask</button>
         </form>
+        <div id="preset-answer" class="finding" hidden>
+          <h4>Answer</h4>
+          <p></p>
+        </div>
         <h3>Compare two categories <span class="tag noai"><span class="sr-only">(</span>No AI<span class="sr-only">)</span></span></h3>
         <form id="compare-form">
           <label for="compare-a">First</label>
@@ -183,8 +191,12 @@
           <select id="compare-b"></select>
           <button type="submit">Compare</button>
         </form>
-        <h3>Questions and answers</h3>
-        <p class="note">The newest question is first. Each question is a level 4 heading with its answer under it.</p>
+        <div id="compare-answer" class="finding" hidden>
+          <h4>Answer</h4>
+          <p></p>
+        </div>
+        <h3>All questions and answers</h3>
+        <p class="note">Every answer also appears right under the question you used. This list keeps all of them, newest first, each question as a level 4 heading.</p>
         <p id="answer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
         <div id="history"></div>
         <button id="copy-response-button" type="button">Copy latest answer</button>
@@ -252,6 +264,13 @@
 
   // ---------- Questions and answers ----------
   // Each question becomes a level 4 heading with its answer under it, newest first.
+  // The answer is shown right under the form that asked it, and kept in the list at the end.
+  function answerBox(id, question) {
+    const boxEl = el(id + '-answer');
+    boxEl.hidden = false;
+    boxEl.querySelector('h4').textContent = 'Answer: ' + question;
+    return boxEl.querySelector('p');
+  }
   function addEntry(question, ai) {
     el('history').querySelector('.empty')?.remove();
     const entry = make('div', null, 'finding' + (ai ? ' ai' : ''));
@@ -272,8 +291,9 @@
     hits = new Set((evidence || []).map((r) => r.series + '|' + r.label));
     renderData();
   }
-  function showResult(result, question) {
+  function showResult(result, question, from) {
     addEntry(question, false).textContent = result.answer;
+    if (from) answerBox(from, question).textContent = result.answer;
     finishEntry(question, result.answer, result.evidence);
   }
   function resetHistory() {
@@ -494,6 +514,7 @@
     el('accurate').textContent = accurateText();
     fillSelects();
     resetHistory();
+    for (const id of ['ai', 'preset', 'compare']) el(id + '-answer').hidden = true;
     aiTurns = [];
     hits = new Set();
     renderData();
@@ -506,7 +527,7 @@
     event.preventDefault();
     if (!agent) return;
     const [label, run] = presets[Number(el('preset').value)];
-    showResult(run(), label);
+    showResult(run(), label, 'preset');
   });
 
   el('compare-form').addEventListener('submit', (event) => {
@@ -514,9 +535,9 @@
     if (!agent) return;
     const a = el('compare-a').value, b = el('compare-b').value;
     const question = `Compare ${a} and ${b}`;
-    if (a === b) { showResult({ answer: 'Choose two different categories to compare.' }, question); return; }
+    if (a === b) { showResult({ answer: 'Choose two different categories to compare.' }, question, 'compare'); return; }
     const results = Object.keys(agent.series).map((n) => agent.ask(`compare ${n} ${a} and ${b}`));
-    showResult({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) }, question);
+    showResult({ answer: results.map((r) => r.answer).join('\n'), evidence: results.flatMap((r) => r.evidence || []) }, question, 'compare');
   });
 
   el('copy-response-button').addEventListener('click', () => copyText(lastAnswer || 'No question asked yet.', 'copy-response-status', 'Answer'));
@@ -587,7 +608,10 @@
     if (!agent) { error.textContent = 'Press Check description first, then ask the AI.'; return; }
     if (!question || !sample) return;
     el('ai-question').value = '';
-    const out = addEntry(question, true);
+    const logged = addEntry(question, true);
+    const shown = answerBox('ai', question);
+    shown.textContent = 'Thinking…';
+    const out = { set textContent(t) { logged.textContent = t; shown.textContent = t; } };
     el('answer').textContent = 'Asking the AI. This can take a few seconds.';
     el('ai-ask').disabled = true;
     el('ai-stop').hidden = false;
