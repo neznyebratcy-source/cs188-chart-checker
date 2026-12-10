@@ -186,11 +186,37 @@
         </figure>
       </div>
       <p>In the storyboard the answer is an "AI Explanation". Later we changed that. The check itself became fixed rules with no AI, and AI only answers your own questions.</p>
-      <!-- TODO: add photos of the sketches and the paper prototype (IMG 1 to 7), saved in docs/images/. -->
-      <h3>Sketches and paper prototype</h3>
-      <div class="grid3">
-        <div class="todo">Sketches: photos coming</div>
-        <div class="todo">Paper prototype: photos coming</div>
+      <h3>Paper prototype</h3>
+      <p>This is our first version on paper, with paper cards for the buttons and the menu. It's version ii from the prototypes below, where every finding is a button. Each photo is one step.</p>
+      <div class="grid3 paper">
+        <figure>
+          <img src="images/paper-1.jpg" alt="Paper prototype page titled Blindata: Interactive Evidence Explorer. Under 1. Provide reference data and a description: a Data Format card set to CSV, a Reference Chart Data box with Month, Sales, Jan 100, Feb 120, Mar 90, Apr 150, an Accessible Description box reading Sales peak in March. Sales rise overall, and a Run Verification button." loading="lazy">
+          <figcaption>1. The start. Example data is filled in: Month, Sales, Jan 100, Feb 120, Mar 90, Apr 150. The description says sales peak in March and rise overall.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/paper-2.jpg" alt="The same page with the Data Format card unfolded into a list: CSV, TSV, JSON, Pasted Table." loading="lazy">
+          <figcaption>2. The data format menu opens: CSV, TSV, JSON, Pasted Table.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/paper-3.jpg" alt="Section 2. Explore Verification Results appears below the form. Under Findings, Conflicts with the data has a finding button, and Consistent with the data has another finding button." loading="lazy">
+          <figcaption>3. After Run Verification. Each finding is a button, under Conflicts with the data and Consistent with the data.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/paper-4.jpg" alt="Ask a question section with the question Why? Compare Feb and Mar, then buttons Ask, Show summary, Show evidence, Suggested description, a note LLM mode enabled for follow up questions, and a Response card: Sales: Feb = 120, Mar = 90, Percentage change = -25.0%." loading="lazy">
+          <figcaption>4. Asking "Why? Compare Feb and Mar". The response gives Feb 120, Mar 90, and a change of -25.0%.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/paper-5.jpg" alt="Response card reading: Suggested data-grounded summary (not the original description). The maximum was 150 in Apr, and the minimum was 90 in Mar." loading="lazy">
+          <figcaption>5. Show summary. A short summary from the data: the maximum was 150 in Apr and the minimum was 90 in Mar.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/paper-6.jpg" alt="Response card: Evidence for finding 1, maximum claim conflicts with the data. Jan 100, Feb 120, Mar 90, Apr 150. The source maximum is 150, so finding 1 is marked contradicted. A Copy Response link. Below, a table titled Data Points Returned by the Evidence Agent with columns Row, Category, Series, Value and rows Jan, Feb, Mar, Apr for sales: 100, 120, 90, 150." loading="lazy">
+          <figcaption>6. Show evidence. Why finding 1 is a conflict: the real maximum is 150 in Apr. Below it, a table of the data points the answer used.</figcaption>
+        </figure>
+        <figure>
+          <img src="images/paper-7.jpg" alt="Response card reading: Suggested data-grounded description (not the original). Sales increased overall from 100 in Jan to 150 in Apr. The maximum was 150 in Apr, and the minimum was 90 in Mar." loading="lazy">
+          <figcaption>7. Suggested description. A corrected description to use instead.</figcaption>
+        </figure>
       </div>
     </section>
 
