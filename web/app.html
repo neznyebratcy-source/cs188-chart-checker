@@ -8,37 +8,40 @@
     body {font: 1rem/1.55 system-ui, -apple-system, sans-serif; max-width: 56rem; margin: 2rem auto; padding: 0 1rem; color: #202020; background: #fff}
     h1 {font-size: 1.8rem; line-height: 1.2}
     h2 {font-size: 1.4rem; margin-top: 2.5rem; border-top: 2px solid #202020; padding-top: 1rem}
-    h3 {font-size: 1.15rem; margin-top: 1.5rem}
+    h3 {font-size: 1.15rem; margin-top: 1.75rem}
     h4 {font-size: 1rem; margin: 1.25rem 0 .25rem}
     label {display: block; font-weight: 650; margin: 1rem 0 .35rem}
     input, select, textarea, button {font: inherit}
-    input, select, textarea {box-sizing: border-box; width: 100%; border: 2px solid #777; border-radius: .25rem; padding: .5rem}
-    button {cursor: pointer; background: #1249a6; color: white; border: 2px solid #1249a6; border-radius: .25rem; padding: .45rem .8rem; margin: .5rem 0; min-height: 44px; display: block}
+    input, select, textarea {box-sizing: border-box; width: 100%; border: 2px solid #555; border-radius: .25rem; padding: .5rem}
+    input[type=file] {border-style: dashed}
+    input:disabled, button:disabled {opacity: .55; cursor: not-allowed}
+    button {cursor: pointer; background: #1249a6; color: #fff; border: 2px solid #1249a6; border-radius: .25rem; padding: .45rem .9rem; margin: .6rem 0; min-height: 44px; display: block}
     button.is-last-activated {border-color: #ffbf47; box-shadow: 0 0 0 2px #202020}
     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px; box-shadow: 0 0 0 2px #202020}
-    h2 button.toggle, h3 button.toggle {all: unset; cursor: pointer; display: flex; gap: .5rem; align-items: baseline; width: 100%}
-    button.toggle:focus-visible {outline: 4px solid #f39c12; outline-offset: 2px}
-    .toggle .state {font-size: .85rem; font-weight: 400; color: #444; margin-left: auto}
-    .row {display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0 1rem}
-    .callout {border: 2px solid #202020; border-radius: .25rem; padding: .75rem 1rem; margin: 1rem 0}
-    .callout.bad {border-color: #a3260d; background: #fdf0ec}
-    .callout.good {border-color: #1d6b37; background: #eef7f0}
-    .finding {border-left: 4px solid #777; padding: .1rem 0 .1rem 1rem; margin: 1rem 0}
+    h2:focus {outline: none}
+    .note {color: #444}
+    .tag {font-size: .8rem; font-weight: 700; padding: 0 .35rem; border: 1px solid currentColor; border-radius: .2rem; margin-left: .35rem; vertical-align: .1em}
+    .tag.ai {color: #6b2a8c}
+    .tag.noai {color: #1d6b37}
+    /* Information boxes use a side bar, never a full border, so they never look like buttons. */
+    .info {border-left: 6px solid #202020; padding: .4rem 0 .4rem 1rem; margin: 1rem 0}
+    .info.bad {border-color: #a3260d}
+    .info.good {border-color: #1d6b37}
+    .info.ai {border-color: #6b2a8c}
+    .finding {border-left: 4px solid #888; padding: .1rem 0 .1rem 1rem; margin: 1rem 0}
     .finding.contradicted {border-color: #a3260d}
     .finding.verified {border-color: #1d6b37}
-    .finding p {margin: .3rem 0}
+    .finding.ai {border-color: #6b2a8c}
+    .finding p {margin: .3rem 0; white-space: pre-wrap; overflow-wrap: anywhere}
     .truth {font-weight: 650}
     dl dt {font-weight: 700; margin-top: .6rem}
     dl dd {margin: 0 0 0 1rem}
-    #answer, .output {white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f5f7; padding: 1rem; border-radius: .25rem}
+    .output {white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f5f7; padding: 1rem; border-radius: .25rem}
     table {border-collapse: collapse; width: 100%; margin: 1rem 0}
     th, td {border: 1px solid #777; padding: .5rem; text-align: left}
     td.num, th.num {text-align: right; font-variant-numeric: tabular-nums}
     td.hit {background: #fff3d6; font-weight: 700; box-shadow: inset 0 0 0 2px #202020}
-    .note {color: #444}
     .scroll {overflow-x: auto}
-    input[type=file] {border-style: dashed}
-    #results-title:focus {outline: none}
     .chart {width: 100%; height: 240px; display: block; margin-top: .5rem}
     .chart text {font: .8rem system-ui, sans-serif; fill: #444}
     .key {display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .25rem 0 0; padding: 0; list-style: none}
@@ -50,71 +53,88 @@
 <body>
   <main>
     <h1>Blindata: check a chart description against the chart's data</h1>
-    <p>Paste a chart's data and its text description. Blindata tells you which statements in the description agree with the numbers, which ones are wrong, and what the correct values are.</p>
-    <p class="callout"><strong>No AI is used.</strong> Every result comes from fixed rules that compare the description with the numbers in the data. Nothing you enter leaves this browser tab.</p>
+    <p>Give Blindata a chart's data and its text description. It tells you which statements in the description agree with the numbers, which ones are wrong, and what the correct values are.</p>
+    <div class="info">
+      <p><strong>The check never uses AI.</strong> Results, the accurate description and the question list come from fixed rules applied to the numbers.</p>
+      <p><strong>AI is used in only two places, both marked "AI":</strong> reading data from a chart image or PDF page, and answering your own typed questions. Only then are the data, the description and any image sent to Claude, an AI model, and AI answers can be wrong.</p>
+    </div>
 
     <section aria-labelledby="howto-title">
-      <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="howto-body"><span id="howto-title">How to use this page</span><span class="state" aria-hidden="true">Hide</span></button></h2>
-      <div id="howto-body">
-        <ol>
-          <li>In section 1, choose an example, or paste your own chart data and the description you want to check.</li>
-          <li>Press the <strong>Check description</strong> button at the end of section 1.</li>
-          <li>You hear a short verdict, and your focus moves to section 2, Results. It lists every mistake with the correct value from the data.</li>
-          <li>Read on through sections 3 to 5. Everything is already shown, nothing else needs to be pressed.</li>
-        </ol>
-        <h3>Where everything is</h3>
-        <p>Each section starts with a level 2 heading, so you can jump between them with your screen reader's heading key. Each section heading is also a toggle: press it to hide or show that section.</p>
-        <ul>
-          <li><strong>1. Enter the chart data and description:</strong> example menu, data format, file upload, data box, description box, Check description button.</li>
-          <li><strong>2. Results:</strong> the verdict, a Copy all results button, then the findings grouped by type.</li>
-          <li><strong>3. Accurate description:</strong> a correct description written from the data, with a Copy button.</li>
-          <li><strong>4. Ask about the data:</strong> pick a question from a list, or compare two categories. Each question and answer gets its own heading.</li>
-          <li><strong>5. Source data:</strong> the data table, then a text description of the bar chart, each under its own heading.</li>
-        </ul>
-        <h3>What the result types mean</h3>
-        <dl>
-          <dt>Mistakes</dt><dd>The description says something the numbers prove wrong, for example the wrong peak month. Each mistake gives the correct value.</dd>
-          <dt>Correct statements</dt><dd>The statement matches the numbers.</dd>
-          <dt>Cannot be checked</dt><dd>The data cannot prove or disprove it, for example a reason ("because of a campaign"), a prediction, or an opinion. This is not an error.</dd>
-          <dt>Missing from the description</dt><dd>Something important in the data, such as a whole data series, is never mentioned.</dd>
-        </dl>
-      </div>
+      <h2 id="howto-title">How to use this page</h2>
+      <ol>
+        <li>In section 1, choose an example, or paste the chart's data and the description you want to check. If you only have a picture of the chart or a PDF, use "No data? Read it from a chart image or PDF".</li>
+        <li>Press the <strong>Check description</strong> button at the end of section 1.</li>
+        <li>You hear a short verdict, and your focus moves to section 2, Results. It lists every mistake with the correct value from the data.</li>
+        <li>Read on through sections 3 to 5. Everything is already shown; nothing needs to be opened.</li>
+      </ol>
+      <h3>Where everything is</h3>
+      <p>Each section starts with a level 2 heading, so you can jump between sections with your screen reader's heading key.</p>
+      <ul>
+        <li><strong>1. Enter the chart data and description:</strong> example menu, data format, data file, data box, description box, reading data from an image or PDF, and the Check description button.</li>
+        <li><strong>2. Results:</strong> the verdict, a Copy all results button, then the findings grouped by type, each finding under a level 4 heading.</li>
+        <li><strong>3. Accurate description:</strong> a correct description written from the data.</li>
+        <li><strong>4. Ask about the data:</strong> type a question for the AI, pick a question from a list, or compare two categories. Every question and answer is added under "Questions and answers".</li>
+        <li><strong>5. Source data:</strong> the data table, then a text description of the bar chart.</li>
+      </ul>
+      <h3>Where AI is used and where it is not</h3>
+      <ul>
+        <li><span class="tag noai"><span class="sr-only">(</span>No AI<span class="sr-only">)</span></span> Check description, Results, Accurate description, Choose a question, Compare two categories, Source data.</li>
+        <li><span class="tag ai"><span class="sr-only">(uses </span>AI<span class="sr-only">)</span></span> "No data? Read it from a chart image or PDF" in section 1: Claude reads the values from the picture. They are estimates, so check them in the data box.</li>
+        <li><span class="tag ai"><span class="sr-only">(uses </span>AI<span class="sr-only">)</span></span> "Ask the AI a question" in section 4: Claude answers using the data, the description and the results.</li>
+        <li>AI needs this page to be opened from its Claude link, and Claude asks your permission the first time. It uses your own Claude account.</li>
+      </ul>
+      <h3>What the result types mean</h3>
+      <dl>
+        <dt>Mistakes</dt><dd>The description says something the numbers prove wrong, for example the wrong peak month. Each mistake gives the correct value.</dd>
+        <dt>Correct statements</dt><dd>The statement matches the numbers.</dd>
+        <dt>Cannot be checked</dt><dd>The numbers cannot prove or disprove it, for example a reason ("because of a campaign"), a prediction, or an opinion. This is not an error.</dd>
+        <dt>Missing from the description</dt><dd>Something important in the data, such as a whole data series, is never mentioned.</dd>
+      </dl>
     </section>
 
     <section aria-labelledby="input-title">
-      <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="input-body"><span id="input-title">1. Enter the chart data and description</span><span class="state" aria-hidden="true">Hide</span></button></h2>
+      <h2 id="input-title">1. Enter the chart data and description</h2>
       <form id="verify-form" novalidate>
-        <div id="input-body">
-          <label for="example">Start from an example</label>
-          <select id="example">
-            <option value="wrong">Fruit sales, description with mistakes</option>
-            <option value="correct">Fruit sales, accurate description</option>
-            <option value="readme">Monthly sales, short description</option>
-            <option value="vega">Fruit sales as a Vega-Lite chart spec</option>
-            <option value="blank">Blank: enter my own</option>
-          </select>
-          <p id="example-status" class="note" role="status"></p>
-          <div class="row">
-            <div>
-              <label for="format">Data format</label>
-              <select id="format" name="format">
-                <option value="csv">CSV, comma separated</option>
-                <option value="tsv">TSV, tab separated</option>
-                <option value="json">JSON or Vega-Lite</option>
-                <option value="txt">Table copied from a spreadsheet</option>
-              </select>
-            </div>
-            <div>
-              <label for="file">Or open a data file</label>
-              <input id="file" type="file" accept=".csv,.tsv,.txt,.json" aria-describedby="file-note">
-            </div>
+        <label for="example">Start from an example</label>
+        <select id="example">
+          <option value="wrong">Fruit sales, description with mistakes</option>
+          <option value="correct">Fruit sales, accurate description</option>
+          <option value="readme">Monthly sales, short description</option>
+          <option value="vega">Fruit sales as a Vega-Lite chart spec</option>
+          <option value="blank">Blank: enter my own</option>
+        </select>
+        <p id="example-status" class="note" role="status"></p>
+        <label for="format">Data format</label>
+        <select id="format" name="format">
+          <option value="csv">CSV, comma separated</option>
+          <option value="tsv">TSV, tab separated</option>
+          <option value="json">JSON or Vega-Lite</option>
+          <option value="txt">Table copied from a spreadsheet</option>
+        </select>
+        <label for="file">Or open a data file</label>
+        <input id="file" type="file" accept=".csv,.tsv,.txt,.json" aria-describedby="file-note">
+        <p id="file-note" class="note">Opening a file fills in the data box and picks its format.</p>
+        <label for="data">Chart data</label>
+        <textarea id="data" name="data" rows="7" required aria-describedby="data-note"></textarea>
+        <p id="data-note" class="note">The first row names the columns, for example: month, apples, oranges. Each next row is one category with its numbers.</p>
+        <label for="description">Description to check</label>
+        <textarea id="description" name="description" rows="4" required></textarea>
+
+        <h3>No data? Read it from a chart image or PDF <span class="tag ai"><span class="sr-only">(uses </span>AI<span class="sr-only">)</span></span></h3>
+        <p class="note">Most charts come only as a picture. Claude can read the values from a chart image or one page of a PDF and fill in the data box. The values are estimates, so listen to the data box before checking.</p>
+        <p id="vision-off" class="note" hidden>Reading images needs AI, which is not available here. Open this page from its Claude link to use it.</p>
+        <div id="vision-controls">
+          <label for="chart-file">Chart image or PDF</label>
+          <input id="chart-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf">
+          <div id="page-row" hidden>
+            <label for="pdf-page">PDF page number</label>
+            <input id="pdf-page" type="number" min="1" value="1" inputmode="numeric" aria-describedby="pdf-pages">
+            <p id="pdf-pages" class="note"></p>
           </div>
-          <p id="file-note" class="note">Opening a file fills in the data box and picks its format.</p>
-          <label for="data">Chart data</label>
-          <textarea id="data" name="data" rows="7" required></textarea>
-          <label for="description">Description to check</label>
-          <textarea id="description" name="description" rows="4" required></textarea>
+          <button id="vision-button" type="button">Read the data with AI</button>
+          <p id="vision-status" class="note" role="status" aria-live="polite"></p>
         </div>
+
         <button type="submit">Check description</button>
       </form>
       <p id="check-status" class="sr-only" role="status" aria-live="polite"></p>
@@ -123,62 +143,63 @@
 
     <div id="explorer" hidden>
       <section aria-labelledby="results-title">
-        <h2 id="results-title" tabindex="-1"><button class="toggle" type="button" aria-expanded="true" aria-controls="results-body"><span>2. Results</span><span class="state" aria-hidden="true">Hide</span></button></h2>
-        <div id="results-body">
-          <p id="verdict" class="callout"></p>
-          <p class="note">Finding no mistakes does not prove a description is complete. The checker looks at peaks, lowest points, overall trends, numbers, units and missing data series.</p>
-          <button id="copy-all-button" type="button">Copy all results</button>
-          <p id="copy-all-status" class="note" role="status" aria-live="polite"></p>
-          <div id="findings"></div>
-        </div>
+        <h2 id="results-title" tabindex="-1">2. Results</h2>
+        <p id="verdict" class="info"></p>
+        <p id="ai-data-note" class="info ai" hidden>The data was read from an image by AI. If a result looks wrong, the AI may have misread a value: compare with the data box in section 1.</p>
+        <p class="note">Finding no mistakes does not prove a description is complete. The checker looks at peaks, lowest points, overall trends, numbers, units and missing data series.</p>
+        <button id="copy-all-button" type="button">Copy all results</button>
+        <p id="copy-all-status" class="note" role="status" aria-live="polite"></p>
+        <div id="findings"></div>
       </section>
 
       <section aria-labelledby="accurate-title">
-        <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="accurate-body"><span id="accurate-title">3. Accurate description</span><span class="state" aria-hidden="true">Hide</span></button></h2>
-        <div id="accurate-body">
-          <p class="note">Written by Blindata directly from the data, with the overall change, highest and lowest value of each series. It is not your original description.</p>
-          <p id="accurate" class="output"></p>
-          <button id="copy-accurate-button" type="button">Copy accurate description</button>
-          <p id="copy-accurate-status" class="note" role="status" aria-live="polite"></p>
-        </div>
+        <h2 id="accurate-title">3. Accurate description</h2>
+        <p class="note">Written by Blindata from the data, without AI: the overall change, highest and lowest value of each series. It is not your original description. Copy all results includes it.</p>
+        <p id="accurate" class="output"></p>
       </section>
 
       <section aria-labelledby="ask-title">
-        <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="ask-body"><span id="ask-title">4. Ask about the data</span><span class="state" aria-hidden="true">Hide</span></button></h2>
-        <div id="ask-body">
-          <p class="note">Pick a question and press Ask. The answer is read out and added under "Questions and answers".</p>
-          <h3>Choose a question</h3>
-          <form id="preset-form">
-            <label for="preset">Question</label>
-            <select id="preset"></select>
-            <button type="submit">Ask</button>
-          </form>
-          <h3>Compare two categories</h3>
-          <form id="compare-form">
-            <label for="compare-a">First</label><select id="compare-a"></select>
-            <label for="compare-b">Second</label><select id="compare-b"></select>
-            <button type="submit">Compare</button>
-          </form>
-          <h3>Questions and answers</h3>
-          <p class="note">The newest question is first. Each question is a level 4 heading with its answer under it.</p>
-          <div id="answer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
-          <div id="history"><p class="note" id="history-empty">No questions asked yet.</p></div>
-          <button id="copy-response-button" type="button">Copy latest answer</button>
-          <p id="copy-response-status" class="note" role="status" aria-live="polite"></p>
-        </div>
+        <h2 id="ask-title">4. Ask about the data</h2>
+        <h3>Ask the AI a question <span class="tag ai"><span class="sr-only">(uses </span>AI<span class="sr-only">)</span></span></h3>
+        <p id="ai-off" class="note">Checking whether AI is available…</p>
+        <form id="ai-form">
+          <label for="ai-question">Your question</label>
+          <input id="ai-question" type="text" autocomplete="off" aria-describedby="ai-note" disabled>
+          <p id="ai-note" class="note">Ask anything about this chart, for example: what happened between March and April? Claude sees the data, the description and the results. Answers can be wrong.</p>
+          <button id="ai-ask" type="submit" disabled>Ask the AI</button>
+          <button id="ai-stop" type="button" hidden>Stop the answer</button>
+        </form>
+        <h3>Choose a question <span class="tag noai"><span class="sr-only">(</span>No AI<span class="sr-only">)</span></span></h3>
+        <form id="preset-form">
+          <label for="preset">Question</label>
+          <select id="preset"></select>
+          <button type="submit">Ask</button>
+        </form>
+        <h3>Compare two categories <span class="tag noai"><span class="sr-only">(</span>No AI<span class="sr-only">)</span></span></h3>
+        <form id="compare-form">
+          <label for="compare-a">First</label>
+          <select id="compare-a"></select>
+          <label for="compare-b">Second</label>
+          <select id="compare-b"></select>
+          <button type="submit">Compare</button>
+        </form>
+        <h3>Questions and answers</h3>
+        <p class="note">The newest question is first. Each question is a level 4 heading with its answer under it.</p>
+        <p id="answer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+        <div id="history"></div>
+        <button id="copy-response-button" type="button">Copy latest answer</button>
+        <p id="copy-response-status" class="note" role="status" aria-live="polite"></p>
       </section>
 
       <section aria-labelledby="data-title">
-        <h2><button class="toggle" type="button" aria-expanded="true" aria-controls="data-body"><span id="data-title">5. Source data</span><span class="state" aria-hidden="true">Hide</span></button></h2>
-        <div id="data-body">
-          <p class="note">Values used in the latest answer are outlined in the table and the chart.</p>
-          <h3>Data table</h3>
-          <div class="scroll"><table id="data-table"></table></div>
-          <h3>Bar chart</h3>
-          <p id="chart-label"></p>
-          <svg id="chart" class="chart" aria-hidden="true" focusable="false"></svg>
-          <ul id="chart-key" class="key" aria-hidden="true"></ul>
-        </div>
+        <h2 id="data-title">5. Source data</h2>
+        <p class="note">Values used in the latest answer are marked in the table and the chart.</p>
+        <h3>Data table</h3>
+        <div class="scroll"><table id="data-table"></table></div>
+        <h3>Bar chart</h3>
+        <p id="chart-label"></p>
+        <svg id="chart" class="chart" aria-hidden="true" focusable="false"></svg>
+        <ul id="chart-key" class="key" aria-hidden="true"></ul>
       </section>
     </div>
   </main>
@@ -204,44 +225,20 @@
     ['unverifiable', 'Cannot be checked'], ['verified', 'Correct statements']];
   const KIND_TITLE = { maximum: 'Peak', minimum: 'Lowest point', trend: 'Overall trend', value: 'Number', unit: 'Unit', completeness: 'Missing series', claim: 'Statement' };
   const COLORS = ['#1249a6', '#b5530a', '#5b6470', '#202020'];
-  let agent = null, hits = new Set();
+  let agent = null, hits = new Set(), lastAnswer = '', presets = [];
+  let chartImage = null, dataFromImage = false, imageUnit = '';
+  let sample = null, aiTurns = [], aiController = null;
 
   const make = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
   const fmt = (v) => Blindata.fmt(v);
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
   function markActivated(button) {
-    if (!button || button.classList.contains('toggle')) return;
+    if (!button) return;
     document.querySelectorAll('button.is-last-activated').forEach((b) => b.classList.remove('is-last-activated'));
     button.classList.add('is-last-activated');
   }
   document.addEventListener('click', (event) => markActivated(event.target.closest('button')));
-
-  // Section toggles: every section starts open; the heading button hides or shows it.
-  document.querySelectorAll('button.toggle').forEach((button) => {
-    button.addEventListener('click', () => {
-      const open = button.getAttribute('aria-expanded') !== 'true';
-      button.setAttribute('aria-expanded', String(open));
-      el(button.getAttribute('aria-controls')).hidden = !open;
-      button.querySelector('.state').textContent = open ? 'Hide' : 'Show';
-      if (open) drawChart();
-    });
-  });
-
-  let lastAnswer = '';
-  // Each question becomes a level 4 heading with its answer under it, newest first.
-  function showResult(result, question) {
-    lastAnswer = result.answer;
-    el('answer').textContent = `${question}. ${result.answer}`;
-    const empty = el('history-empty');
-    if (empty) empty.remove();
-    const entry = make('div', null, 'finding');
-    entry.append(make('h4', question), make('p', result.answer));
-    entry.lastChild.style.whiteSpace = 'pre-wrap';
-    el('history').prepend(entry);
-    hits = new Set((result.evidence || []).map((r) => r.series + '|' + r.label));
-    renderData();
-  }
 
   async function copyText(text, statusId, label) {
     const status = el(statusId);
@@ -253,7 +250,38 @@
     }
   }
 
-  // The checker's own wording starts with a label meant for the chat answer; the page shows its own heading instead.
+  // ---------- Questions and answers ----------
+  // Each question becomes a level 4 heading with its answer under it, newest first.
+  function addEntry(question, ai) {
+    el('history').querySelector('.empty')?.remove();
+    const entry = make('div', null, 'finding' + (ai ? ' ai' : ''));
+    const heading = make('h4', question);
+    if (ai) {
+      const tag = make('span', null, 'tag ai');
+      tag.append(make('span', '(answered by ', 'sr-only'), 'AI', make('span', ')', 'sr-only'));
+      heading.append(' ', tag);
+    }
+    const answer = make('p', ai ? 'Thinking…' : '');
+    entry.append(heading, answer);
+    el('history').prepend(entry);
+    return answer;
+  }
+  function finishEntry(question, text, evidence) {
+    lastAnswer = text;
+    el('answer').textContent = `${question.replace(/[.?!]+$/, '')}. ${text}`;
+    hits = new Set((evidence || []).map((r) => r.series + '|' + r.label));
+    renderData();
+  }
+  function showResult(result, question) {
+    addEntry(question, false).textContent = result.answer;
+    finishEntry(question, result.answer, result.evidence);
+  }
+  function resetHistory() {
+    el('history').replaceChildren(make('p', 'No questions asked yet.', 'note empty'));
+    lastAnswer = '';
+  }
+
+  // ---------- Findings ----------
   function accurateText() {
     return agent.ask('corrected description').answer.replace(/^Suggested data-grounded summary \(not the original description\):\s*/, '')
       .replace(/(^|\. )([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase());
@@ -270,23 +298,22 @@
     if (!name) return agent.inspect(finding.id).answer.split('\n').slice(1).join(' ');
     const v = agent.series[name], L = agent.labels, at = (x) => L.filter((_, i) => v[i] === x).join(' and ');
     const mx = Math.max(...v), mn = Math.min(...v), first = v[0], last = v[v.length - 1];
-    let main;
+    let main = '';
     if (finding.kind === 'maximum') main = `The highest value for ${name} is ${fmt(mx)}, in ${at(mx)}.`;
     else if (finding.kind === 'minimum') main = `The lowest value for ${name} is ${fmt(mn)}, in ${at(mn)}.`;
     else if (finding.kind === 'trend') main = `${name}: ${last > first ? 'up' : last < first ? 'down' : 'flat'} overall, from ${fmt(first)} in ${L[0]} to ${fmt(last)} in ${L[L.length - 1]}.`;
-    else main = '';
     return cap(`${main} All values for ${name}: ${L.map((l, i) => `${l} ${fmt(v[i])}`).join(', ')}.`.trim());
   }
 
   function renderFindings() {
     const b = agent.buckets, count = (k) => (b[k] || []).length;
     const bad = count('contradicted');
-    const verdict = el('verdict');
-    verdict.className = 'callout ' + (bad ? 'bad' : 'good');
     const n = (k, one, many) => `${count(k)} ${count(k) === 1 ? one : many}`;
     const extra = [count('verified') && n('verified', 'statement is correct', 'statements are correct'),
       count('unverifiable') && n('unverifiable', 'cannot be checked with numbers', 'cannot be checked with numbers'),
       count('missing') && n('missing', 'thing in the data is not mentioned', 'things in the data are not mentioned')].filter(Boolean);
+    const verdict = el('verdict');
+    verdict.className = 'info ' + (bad ? 'bad' : 'good');
     verdict.textContent = (bad
       ? `This description has ${bad === 1 ? '1 mistake' : bad + ' mistakes'}. The correct values are listed below. `
       : 'No mistakes found. ') + (extra.length ? `Also: ${extra.join(', ')}.` : '');
@@ -314,7 +341,6 @@
     if (!agent.findings.length) parent.appendChild(make('p', 'The checker found no statements it could compare with the data.'));
   }
 
-  let presets = [];
   function fillSelects() {
     const options = (select, selected) => {
       select.replaceChildren(...agent.labels.map((l) => { const o = make('option', l); o.value = l; return o; }));
@@ -345,12 +371,13 @@
     el('preset').replaceChildren(...presets.map(([label], k) => { const o = make('option', label); o.value = String(k); return o; }));
   }
 
+  // ---------- Source data ----------
   function renderData() {
     if (!agent) return;
     const names = Object.keys(agent.series);
     const table = el('data-table');
     table.replaceChildren();
-    table.createCaption().textContent = 'Source data' + (agent.unit ? ` (${agent.unit})` : '');
+    table.createCaption().textContent = 'Source data' + (agent.unit ? ` (${agent.unit})` : '') + (dataFromImage ? ', read from an image by AI' : '');
     const headRow = table.createTHead().insertRow();
     for (const text of ['Category', ...names]) {
       const th = make('th', text, text === 'Category' ? '' : 'num');
@@ -371,7 +398,8 @@
         }
       }
     });
-    el('chart-label').textContent = `A bar chart of ${names.join(' and ')}, with one group of bars for each of the ${agent.labels.length} categories from ${agent.labels[0]} to ${agent.labels[agent.labels.length - 1]}. ` +
+    const L = agent.labels;
+    el('chart-label').textContent = `A bar chart of ${names.join(' and ')}, with one group of bars for each of the ${L.length} categories from ${L[0]} to ${L[L.length - 1]}. ` +
       'It shows the same values as the data table above.';
     el('chart-key').replaceChildren(...names.map((name, k) => {
       const li = make('li'); const swatch = make('span');
@@ -384,7 +412,7 @@
 
   const svg = el('chart');
   function drawChart() {
-    if (!agent || el('explorer').hidden || el('data-body').hidden) return;
+    if (!agent || el('explorer').hidden) return;
     const W = svg.clientWidth, H = svg.clientHeight, names = Object.keys(agent.series), L = agent.labels;
     const ns = 'http://www.w3.org/2000/svg';
     const all = names.flatMap((s) => agent.series[s]);
@@ -414,9 +442,11 @@
   const resizeWatcher = new ResizeObserver(drawChart);
   resizeWatcher.observe(svg);
 
+  // ---------- Section 1 ----------
   function loadExample(name) {
     const [format, data, description] = EXAMPLES[name];
     el('format').value = format; el('data').value = data; el('description').value = description;
+    dataFromImage = false; chartImage = null; imageUnit = '';
   }
   loadExample('wrong');
 
@@ -432,6 +462,7 @@
     el('format').value = { csv: 'csv', tsv: 'tsv', json: 'json' }[ext] || 'txt';
     el('data').value = await file.text();
     el('example').value = 'blank';
+    dataFromImage = false; chartImage = null;
     el('example-status').textContent = `Loaded ${file.name}.`;
   });
 
@@ -445,32 +476,42 @@
       return;
     }
     try {
-      agent = Blindata.EvidenceAgent.fromText(el('data').value, el('format').value, el('description').value);
+      let text = el('data').value, format = el('format').value;
+      if (dataFromImage && imageUnit && format === 'csv') {
+        // Carry the unit the AI read from the chart into the units check.
+        const loaded = Blindata.load(text, 'csv');
+        text = JSON.stringify({ labels: loaded.labels, series: loaded.series, unit: imageUnit });
+        format = 'json';
+      }
+      agent = Blindata.EvidenceAgent.fromText(text, format, el('description').value);
     } catch (e) {
       error.textContent = 'The data could not be read: ' + e.message + '. Check the format and that every value is a number.';
       return;
     }
     el('explorer').hidden = false;
+    el('ai-data-note').hidden = !dataFromImage;
     renderFindings();
     el('accurate').textContent = accurateText();
     fillSelects();
-    el('history').replaceChildren(make('p', 'No questions asked yet.', 'note'));
-    el('history').firstChild.id = 'history-empty';
-    lastAnswer = '';
+    resetHistory();
+    aiTurns = [];
     hits = new Set();
     renderData();
     el('check-status').textContent = 'Check finished. ' + el('verdict').textContent;
     el('results-title').focus();
   });
 
+  // ---------- Section 4, no AI ----------
   el('preset-form').addEventListener('submit', (event) => {
     event.preventDefault();
+    if (!agent) return;
     const [label, run] = presets[Number(el('preset').value)];
     showResult(run(), label);
   });
 
   el('compare-form').addEventListener('submit', (event) => {
     event.preventDefault();
+    if (!agent) return;
     const a = el('compare-a').value, b = el('compare-b').value;
     const question = `Compare ${a} and ${b}`;
     if (a === b) { showResult({ answer: 'Choose two different categories to compare.' }, question); return; }
@@ -479,7 +520,6 @@
   });
 
   el('copy-response-button').addEventListener('click', () => copyText(lastAnswer || 'No question asked yet.', 'copy-response-status', 'Answer'));
-  el('copy-accurate-button').addEventListener('click', () => copyText(el('accurate').textContent, 'copy-accurate-status', 'Accurate description'));
   el('copy-all-button').addEventListener('click', () => {
     if (!agent) return;
     const names = Object.keys(agent.series);
@@ -487,8 +527,184 @@
     const data = ['Category: ' + names.join(', '), ...agent.labels.map((l, i) => `${l}: ` + names.map((n) => fmt(agent.series[n][i])).join(', '))].join('\n');
     const text = ['Blindata results', 'Description checked:\n' + agent.description, 'Verdict:\n' + el('verdict').textContent,
       'Findings:\n' + findings, 'Accurate description:\n' + el('accurate').textContent,
-      'Source data' + (agent.unit ? ` (${agent.unit})` : '') + ':\n' + data].join('\n\n');
+      'Source data' + (agent.unit ? ` (${agent.unit})` : '') + (dataFromImage ? ', read from an image by AI' : '') + ':\n' + data].join('\n\n');
     copyText(text, 'copy-all-status', 'All results');
+  });
+
+  // ---------- AI (Claude): only when the page is opened from its Claude link ----------
+  const AI_ERRORS = {
+    not_granted: 'AI was not allowed for this page, so AI features are off. Everything marked No AI still works.',
+    sampling_disabled: 'AI is not available for this account. Everything marked No AI still works.',
+    rate_limited: 'Too many AI requests right now. Wait a minute and try again.',
+    session_expired: 'Your Claude session ended. Sign in again, then try again.',
+    image_rejected: 'Claude could not use that file. Try a PNG or JPEG image, or a different PDF page.',
+    images_unavailable: 'Reading images is not available in this view.',
+    refused: 'Claude declined to answer this. Try asking it differently.',
+    prompt_too_large: 'The data is too large to send to the AI. Try fewer rows.',
+    invalid_json: 'The AI answer could not be read. Try again.',
+  };
+  const aiError = (e) => AI_ERRORS[e && e.code] || 'The AI request failed. Try again in a moment.';
+  const PERMANENT = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
+
+  function setAiAvailable(on, message) {
+    el('ai-question').disabled = !on;
+    el('ai-ask').disabled = !on;
+    el('ai-off').textContent = message || '';
+    el('ai-off').hidden = on;
+    el('vision-controls').hidden = !on;
+    el('vision-off').hidden = on;
+  }
+  setAiAvailable(false, 'Checking whether AI is available…');
+  el('vision-off').hidden = true;
+
+  (async () => {
+    try { sample = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('sample') : null; }
+    catch { sample = null; }
+    if (!sample) { setAiAvailable(false, 'AI is not available here. Open this page from its Claude link to ask the AI. Everything marked No AI works.'); return; }
+    setAiAvailable(true);
+    try {
+      const limits = await sample.limits();
+      if (!limits.images) { el('vision-controls').hidden = true; el('vision-off').hidden = false; }
+    } catch { /* images stay offered; a failure is reported when used */ }
+  })();
+
+  function contextText() {
+    const names = Object.keys(agent.series);
+    const table = [['category', ...names].join(','), ...agent.labels.map((l, i) => [l, ...names.map((n) => fmt(agent.series[n][i]))].join(','))].join('\n');
+    const findings = agent.findings.map((f) => `Finding ${f.id} (${f.status}): ${f.message}`).join('\n') || 'No findings.';
+    return `CHART DATA (CSV${agent.unit ? `, unit: ${agent.unit}` : ''}${dataFromImage ? ', read from a chart image by AI, so values are estimates' : ''}):\n${table}\n\n` +
+      `DESCRIPTION BEING CHECKED:\n${agent.description}\n\nRULE-BASED CHECK RESULTS:\n${findings}`;
+  }
+  const RULES = 'You answer questions from a blind or low-vision person about one chart, inside an accessibility tool. ' +
+    'Your answer is read aloud by a screen reader. Write plain sentences only: no Markdown, no tables, no bullet symbols, no headings, no emoji. ' +
+    'Keep it short: one to four sentences unless the person asks for more. Lead with the direct answer and give exact numbers with their category. ' +
+    'Use only the chart data below and, if attached, the chart image. If the data cannot answer the question, say so plainly. ' +
+    'Do not change the rule-based check results; you may explain them.';
+
+  el('ai-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const question = el('ai-question').value.trim();
+    if (!agent) { error.textContent = 'Press Check description first, then ask the AI.'; return; }
+    if (!question || !sample) return;
+    el('ai-question').value = '';
+    const out = addEntry(question, true);
+    el('answer').textContent = 'Asking the AI. This can take a few seconds.';
+    el('ai-ask').disabled = true;
+    el('ai-stop').hidden = false;
+    aiController = new AbortController();
+    const turns = [{ role: 'user', content: RULES + '\n\n' + contextText() + (chartImage ? '\n\nThe chart image is attached.' : '') },
+      ...aiTurns.slice(-8), { role: 'user', content: question }];
+    try {
+      const options = { cache: false, signal: aiController.signal, onText: ({ text }) => { out.textContent = text; } };
+      if (chartImage) options.images = [chartImage];
+      const { text, truncated } = await sample(turns, options);
+      const final = text + (truncated ? ' (The answer was cut short.)' : '');
+      out.textContent = final;
+      aiTurns.push({ role: 'user', content: question }, { role: 'assistant', content: text });
+      finishEntry(question, final, []);
+    } catch (e) {
+      const msg = e && e.code === 'cancelled' ? 'Stopped.' : aiError(e);
+      out.textContent = (e && e.text ? e.text + '\n' : '') + msg;
+      el('answer').textContent = msg;
+      if (e && PERMANENT.includes(e.code)) setAiAvailable(false, msg);
+    } finally {
+      el('ai-stop').hidden = true;
+      if (sample && !el('ai-question').disabled) { el('ai-ask').disabled = false; el('ai-question').focus(); }
+    }
+  });
+  el('ai-stop').addEventListener('click', () => aiController && aiController.abort());
+
+  // Reading data from a chart image or a PDF page. PDF pages are drawn with pdf.js (vendor/), then sent as an image.
+  let pdfjs = null, pdfDoc = null;
+  async function loadPdf(file) {
+    if (!pdfjs) {
+      pdfjs = await import(new URL('vendor/pdf.min.mjs', document.baseURI).href);
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', document.baseURI).href;
+    }
+    return pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  }
+  el('chart-file').addEventListener('change', async () => {
+    const file = el('chart-file').files[0];
+    pdfDoc = null;
+    el('page-row').hidden = true;
+    if (!file) return;
+    if (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+      el('vision-status').textContent = 'Opening the PDF…';
+      try {
+        pdfDoc = await loadPdf(file);
+        el('pdf-page').max = String(pdfDoc.numPages);
+        el('pdf-page').value = '1';
+        el('pdf-pages').textContent = `This PDF has ${pdfDoc.numPages} ${pdfDoc.numPages === 1 ? 'page' : 'pages'}. Enter the page with the chart.`;
+        el('page-row').hidden = false;
+        el('vision-status').textContent = `PDF opened, ${pdfDoc.numPages} ${pdfDoc.numPages === 1 ? 'page' : 'pages'}. Enter the page number with the chart, then press Read the data with AI.`;
+      } catch {
+        el('vision-status').textContent = 'This PDF could not be opened. Try a screenshot of the chart instead.';
+      }
+    } else {
+      el('vision-status').textContent = `Image ${file.name} selected. Press Read the data with AI.`;
+    }
+  });
+
+  async function pageImage(pageNumber) {
+    const page = await pdfDoc.getPage(pageNumber);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: Math.min(2, 1600 / Math.max(base.width, base.height)) });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, canvas, viewport }).promise;
+    return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('render'))), 'image/png'));
+  }
+
+  const VISION_PROMPT = 'The attached image is a chart, or a document page that contains a chart. Read the chart\'s data as exactly as you can. ' +
+    'Reply with only one JSON object: {"found": boolean, "csv": string, "unit": string, "description": string, "notes": string}. ' +
+    '"csv": the data as CSV. The first row names the columns: the category axis name, then one column per data series. Then one row per category, in the chart\'s order. ' +
+    'Numbers only in the data cells: no units, no thousands separators, no percent signs. Use labels printed on the chart when present; otherwise estimate from the axis. ' +
+    '"unit": the value unit or y-axis title, or "" if none. "description": the chart\'s caption, title or nearby text that describes it, copied word for word, or "" if none. ' +
+    '"notes": one plain sentence saying which values were estimated, or "". If there is more than one chart, use the largest one and say so in notes. ' +
+    'If there is no chart, set "found" to false and "csv" to "".';
+
+  el('vision-button').addEventListener('click', async () => {
+    const file = el('chart-file').files[0];
+    const status = el('vision-status');
+    if (!file) { status.textContent = 'Choose a chart image or PDF first.'; el('chart-file').focus(); return; }
+    if (!sample) { status.textContent = 'AI is not available here.'; return; }
+    el('vision-button').disabled = true;
+    try {
+      let image = file;
+      if (pdfDoc) {
+        const n = Math.max(1, Math.min(pdfDoc.numPages, parseInt(el('pdf-page').value, 10) || 1));
+        status.textContent = `Preparing page ${n}…`;
+        image = await pageImage(n);
+      }
+      status.textContent = 'The AI is reading the chart. This usually takes 10 to 40 seconds.';
+      const result = await sample.json(VISION_PROMPT, { images: [image] });
+      if (!result || result.found === false || !String(result.csv || '').trim()) {
+        status.textContent = 'The AI did not find a chart in this ' + (pdfDoc ? 'page. Try another page number.' : 'image.');
+        return;
+      }
+      const csv = String(result.csv).trim();
+      const unit = String(result.unit || '').trim();
+      el('format').value = 'csv';
+      el('data').value = csv;
+      el('example').value = 'blank';
+      const found = String(result.description || '').trim();
+      el('description').value = found;
+      chartImage = image;
+      dataFromImage = true;
+      imageUnit = unit;
+      const lines = csv.split('\n'), rows = lines.length - 1, cols = lines[0].split(',').length - 1;
+      status.textContent = `The AI read ${rows} ${rows === 1 ? 'category' : 'categories'} and ${cols} series` +
+        (unit ? `, unit ${unit}` : '') + '. The values are filled into the data box; they are estimates, so check them. ' +
+        (found ? 'The chart\'s own text was put in the description box. ' : 'No description was found in the image: type the description you want to check. ') +
+        (result.notes ? String(result.notes) + ' ' : '') + 'Then press Check description.';
+    } catch (e) {
+      status.textContent = aiError(e);
+      if (e && PERMANENT.includes(e.code)) setAiAvailable(false, aiError(e));
+    } finally {
+      el('vision-button').disabled = false;
+    }
   });
   }
   </script>
